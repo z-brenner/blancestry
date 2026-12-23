@@ -33,7 +33,7 @@ All of the family data lives in `src/data.js`.
 * `S` holds the sources, each with a status from the last check.
 * `LINKS` holds the evidence for each step of the Mayflower line.
 * `EVENTS` holds the gold marks on the timeline.
-* `SIBLINGS` holds Sabrina's sisters and brothers. They share every ancestor, so they stand beside her at the start of the tree. Sydney is listed by first name only until the family confirms her last name.
+* `SIBLINGS` holds Sabrina's sisters and brothers. They share every ancestor, so they stand beside her at the start of the tree.
 * `FAMILIES`, `NEXT_STEPS` and `ALSO_RELATED` hold the words on the family cards and in the Mayflower section.
 
 After a change, rebuild the page:
