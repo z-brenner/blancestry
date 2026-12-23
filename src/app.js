@@ -79,6 +79,9 @@
 
   /* ---------- state ---------- */
   let focus = 1, depth = 3, zoom = 1, selected = null, opener = null;
+  // The "A A" button also enlarges the labels inside the charts, not only the page text.
+  const BIG = 1.18;
+  const textScale = () => (document.documentElement.classList.contains("big") ? BIG : 1);
 
   /* ---------- hero ---------- */
   function renderHero() {
@@ -130,7 +133,7 @@
       // People on the gold line keep their label in the left half so the line never crosses it.
       const threaded = MAYFLOWER_PATH.indexOf(id) > -1;
       const room = threaded ? arc * 0.5 - 14 : arc - 14;
-      const label = opts.find((t) => t.length * 6.8 <= room);
+      const label = opts.find((t) => t.length * 6.8 * textScale() <= room);
       if (label) {
         const m0 = polar(rm, a0), m1 = polar(rm, a1);
         defs += '<path id="fl' + id + '" d="M' + f2(m0[0]) + " " + f2(m0[1]) + "A" + f2(rm) + " " + f2(rm) + " 0 " + big + " 1 " + f2(m1[0]) + " " + f2(m1[1]) + '"/>';
@@ -151,7 +154,7 @@
     return '<svg viewBox="0 -40 1000 590" role="img" aria-label="Fan chart of ' + ids.length + " ancestors in " + (maxGen + 1) + ' generations. A gold line runs from Sabrina back to William Brewster of the Mayflower."><defs>' + defs + "</defs>" + secs + labels + centre + thread + knots + endLabel + "</svg>";
   }
 
-  function renderFan() {
+  function drawFan() {
     $("#fan").innerHTML = fanSvg();
     // Crop the drawing to what is actually there, so the chart fills its column.
     const svg = $("#fan svg");
@@ -159,6 +162,11 @@
       const bb = svg.getBBox(), pad = 10;
       if (bb.width > 0) svg.setAttribute("viewBox", f2(bb.x - pad) + " " + f2(bb.y - pad) + " " + f2(bb.width + pad * 2) + " " + f2(bb.height + pad * 2));
     }
+    mark();
+  }
+
+  function renderFan() {
+    drawFan();
     if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       $$("#fan .thread, #fan .thread-case").forEach((t) => {
         if (!t.getTotalLength) return;
@@ -242,11 +250,12 @@
           '<text x="' + (n.x + T.nw + 8 + w / 2) + '" y="' + (n.y + 5) + '" text-anchor="middle">' + label + "</text></g>";
       }
     });
-    view.innerHTML = '<svg width="' + width * zoom + '" height="' + height * zoom + '" viewBox="0 0 ' + width + " " + height + '" aria-label="Family tree. Younger generations are on the left.">' + heads + links + gold + cards + "</svg>";
+    const z = zoom * textScale();
+    view.innerHTML = '<svg width="' + width * z + '" height="' + height * z + '" viewBox="0 0 ' + width + " " + height + '" aria-label="Family tree. Younger generations are on the left.">' + heads + links + gold + cards + "</svg>";
     if (!keepScroll) {
       const target = nodes[selected];
-      view.scrollTop = target ? Math.max(0, target.y * zoom - view.clientHeight / 2) : 0;
-      view.scrollLeft = target ? Math.max(0, target.x * zoom - 40) : 0;
+      view.scrollTop = target ? Math.max(0, target.y * z - view.clientHeight / 2) : 0;
+      view.scrollLeft = target ? Math.max(0, target.x * z - 40) : 0;
     }
     renderCrumbs();
     $$("#branchChips button").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.root === focus)));
@@ -450,11 +459,13 @@
   let timeMode = "mf";
   function renderLives() {
     const box = $("#lives");
-    const W = Math.max(300, Math.floor(box.clientWidth - 12));
+    const W = Math.max(280, Math.floor((box.clientWidth - 12) / textScale()));
     const pick = (i) => (timeMode === "mf" ? onPath.has(i) : inBranch(i, +timeMode));
     const rows = ids.filter((i) => !P[i].living && (P[i].b || P[i].e) && pick(i)).map((i) => {
-      const p = P[i];
-      return { i: i, b: p.b || p.e - 28, e: p.e || Math.min(p.b + 28, 2026), noB: !p.b, noE: !p.e };
+      const p = P[i], evs = EVENTS.filter((e) => e[1] === i).map((e) => e[0]);
+      const b = p.b || Math.min.apply(null, evs.concat([p.e - 28]));
+      const e = p.e || Math.min(2026, Math.max.apply(null, evs.concat([p.b + 28])));
+      return { i: i, b: b, e: e, noB: !p.b, noE: !p.e };
     }).sort((a, b) => a.b - b.b);
     const padL = 10, padR = 10, top = 40, RH = 36, BH = 20;
     const x = (y) => padL + ((y - Y0) / (Y1 - Y0)) * (W - padL - padR);
@@ -522,6 +533,8 @@
   }
 
   /* ---------- tabs and text size ---------- */
+  function redrawCharts() { drawFan(); renderTree(true); renderLives(); }
+
   function initChrome() {
     const links = $$(".tabs a");
     if ("IntersectionObserver" in window) {
@@ -535,11 +548,12 @@
     let saved = false;
     try { saved = localStorage.getItem("bigText") === "1"; } catch (e) { /* storage can be unavailable */ }
     set(saved);
+    if (saved) redrawCharts();
     btn.addEventListener("click", () => {
       const on = !document.documentElement.classList.contains("big");
       set(on);
       try { localStorage.setItem("bigText", on ? "1" : "0"); } catch (e) { /* storage can be unavailable */ }
-      renderLives();
+      redrawCharts();
     });
   }
 
