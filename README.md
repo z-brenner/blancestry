@@ -4,26 +4,22 @@ A family tree for the Bohnsack and Lewis family. It covers 67 people across 16 g
 
 The whole site is one static page. It has no server, no database, no tracking and no outside requests. The font, the styles, the data and the script are all inside `docs/index.html`.
 
-## Put it online with GitHub Pages
+## How it goes online
 
-1. Open the repository on GitHub and go to Settings, then Pages.
-2. Under Build and deployment, set Source to "Deploy from a branch".
-3. Choose the `main` branch and the `/docs` folder, then save.
+GitHub Pages serves the site from the `gh-pages` branch at `https://z-brenner.github.io/blancestry/`. That branch holds a copy of the `docs` folder and nothing else.
 
-The site appears at `https://z-brenner.github.io/blancestry/` after a minute or two. The share image and the link preview already point at that address.
-
-## Put it online with Cloudflare
-
-Sign in to the Cloudflare account you want to use, then deploy.
+To publish a new version, rebuild, commit, and then copy `docs` to `gh-pages`:
 
 ```
-npx wrangler login
-npx wrangler deploy
+node build.mjs
+git add -A && git commit -m "Update the tree"
+git push origin main
+git push origin `git subtree split --prefix docs main`:gh-pages --force
 ```
 
-`wrangler.jsonc` serves the same `docs` folder. `docs/_headers` adds security headers and a no-index header on Cloudflare.
+If the site ever stops updating, open Settings, then Pages, and check that the source is "Deploy from a branch" with `gh-pages` and `/ (root)`.
 
-If the Cloudflare address becomes the main address, rebuild with it so that link previews use it:
+The share image and the link preview point at the address above. If the site moves, rebuild with the new address:
 
 ```
 SITE_URL=https://your-address.example/ node build.mjs
@@ -57,7 +53,7 @@ python3 scripts/make-images.py
 * The page asks search engines not to index it. Link previews still work. Remove the `robots` line in `src/index.template.html` to allow indexing.
 * Living people appear by name only. The build fails if a living person has a date.
 * There are no street addresses, phone numbers or contact details.
-* This repository is public, so the names in `src/data.js` are public too. Make the repository private, or put the Cloudflare site behind Cloudflare Access, if the family would like it limited to invited people.
+* This repository and the site are public, so the names in `src/data.js` are public too. GitHub Pages cannot limit a site to invited people on a free account.
 
 ## Reading comfort
 

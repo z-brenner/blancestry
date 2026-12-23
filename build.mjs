@@ -1,5 +1,5 @@
 // Builds docs/index.html: one self-contained page with the font, styles, data and script inlined.
-// The docs folder is served as-is by GitHub Pages and by Cloudflare.
+// The docs folder is what GitHub Pages serves.
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from "node:fs";
 import vm from "node:vm";
 
