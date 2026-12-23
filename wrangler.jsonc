@@ -1,0 +1,8 @@
+// Cloudflare Workers static site. Deploy with:  npx wrangler deploy
+{
+  "name": "blancestry",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./docs"
+  }
+}
