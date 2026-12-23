@@ -1,7 +1,7 @@
 {
-  "name": "Bohnsack & Lewis Family Tree",
-  "short_name": "B & L Tree",
-  "description": "The family tree of the Bohnsack and Lewis family. 67 people across 16 generations, with the records behind each one.",
+  "name": "Lewis & Bohnsack Family Tree",
+  "short_name": "L & B Tree",
+  "description": "The family tree of the Lewis and Bohnsack family. 68 people across 16 generations, with the records behind each one.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -1,4 +1,4 @@
-/* Bohnsack & Lewis family data.
+/* Lewis & Bohnsack family data.
    People are keyed by ahnentafel number: 1 is Sabrina, a person's father is 2n and mother is 2n+1.
    Tier (c): "family" = supplied or confirmed by the family, "record" = a record or published
    genealogy supports this person's link to their child in the tree, "lead" = provisional.
@@ -9,7 +9,7 @@
 const AUDIT_DATE = "December 22, 2026";
 
 const S = {
-  nancyfull: { t: "Nancy Bohnsack obituary, Morgan Hill Times", u: "https://www.legacy.com/us/obituaries/morganhilltimes/name/nancy-bohnsack-obituary?id=59393972", n: "Full text. Born in Los Angeles on March 31, 1942 to Curby and Lillian Goldsmith. Survived by her son Kevin, her granddaughters and their mother Denee Lewis. Her husband Richard, called Dick, died before her.", st: "N" },
+  nancyfull: { t: "Nancy Bohnsack obituary, Morgan Hill Times", u: "https://www.legacy.com/us/obituaries/morganhilltimes/name/nancy-bohnsack-obituary?id=59393972", n: "Full text. Born in Los Angeles on March 31, 1942 to Curby and Lillian Goldsmith. Survived by her son Kevin, her granddaughters Sabrina and Sydney, and their mother Denee Lewis. Her husband Richard, called Dick, died before her.", st: "N" },
   nancy: { t: "Nancy Bohnsack memorial page, Legacy.com", u: "https://www.legacy.com/person/nancy-(mrs.-b,-gramma-b)-bohnsack-(goldsmith)-59295870", n: "Gives her lifespan, March 31, 1942 to August 1, 2025, and the opening of the family's obituary.", st: "R" },
   notice: { t: "The Galt Herald, June 2024, page 4, Years Ago column", u: "https://locable-assets-production.s3.amazonaws.com/uploads/resource/file/1127152/TGH_2006-21-2024-for_20web.pdf?timestamp=1750415062#page=4", n: "Reprints an item from June 25, 1964: Goldsmith, daughter of Mr. and Mrs. Curby Goldsmith of Galt, will marry Ensign Richard E. Bohnsack. The scan drops the bride's first name.", st: "R" },
   radio: { t: "Worldradio, December 1982, page 37", u: "https://www.worldradiohistory.com/Archive-All-Amateur/World-Radio/80s/World-Radio-1982-12.pdf#page=37", n: "Profile of Thomas T. Bohnsack, W6PEQ, on his appointment as Central California State Army MARS Director. Born in Chicago, licensed in October 1932 at 18, married Lucille Abraham in 1935, children Richard, James and Judith.", st: "R" },
@@ -91,7 +91,7 @@ const S = {
 };
 
 const P = {
-  1: { n: "Sabrina Bohnsack", living: true, c: "family", d: "The starting point of the tree. Her parents and grandparents come from her own knowledge. Her grandmother Nancy's 2025 obituary independently names Sabrina, her father Kevin and her mother Denee Lewis.", s: ["nancyfull"] },
+  1: { n: "Sabrina Bohnsack", living: true, c: "family", d: "The starting point of the tree. Her parents and grandparents come from her own knowledge. Her grandmother Nancy's 2025 obituary independently names Sabrina, her sister Sydney, her father Kevin and her mother Denee Lewis.", s: ["nancyfull"] },
   2: { n: "Kevin Bohnsack", living: true, c: "family", d: "Sabrina's father, son of Richard Edwin Bohnsack and Nancy Goldsmith. His mother's obituary names him as her son.", s: ["nancyfull"] },
   3: { n: "Denee Lewis", living: true, c: "family", d: "Sabrina's mother, daughter of Robert William Lewis and Pamela Majors. Nancy Bohnsack's obituary names her as the mother of Nancy's granddaughters.", s: ["nancyfull"] },
   4: { n: "Richard Edwin Bohnsack", aka: "Dick", c: "family", p: "Northern California by family recollection. Later Morgan Hill and Folsom.", d: "Sabrina's paternal grandfather, known as Dick. The family confirmed that his parents were Thomas and Lucille, and the 1982 profile of Thomas lists a son Richard. On June 25, 1964 The Galt Herald announced his engagement to Nancy Goldsmith and called him Ensign Richard E. Bohnsack. Nancy's obituary says they met in a lunch line at Cal Poly San Luis Obispo, were married for 50 years, and that he died before her. His birth and death dates still need a record.", s: ["notice", "radio", "nancyfull"] },
@@ -161,6 +161,12 @@ const P = {
 };
 
 /* Events for the timeline, in addition to births. [year, person, text] */
+/* Sabrina's sisters and brothers. They share every ancestor in the tree, so they stand beside her at the start.
+   Use the name the family uses. Living people carry no dates. */
+const SIBLINGS = [
+  { n: "Sydney", role: "sister", living: true, c: "family", d: "Sabrina's sister. Every ancestor in this tree is hers too. Their grandmother Nancy's 2025 obituary names Sabrina and Sydney as her granddaughters.", s: ["nancyfull"] }
+];
+
 const EVENTS = [
   [1620, 25110, "Sails on the Mayflower with his wife Mary"],
   [1621, 12554, "Arrives at Plymouth on the Fortune"],

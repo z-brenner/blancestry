@@ -242,6 +242,7 @@ h3{font-size:1.3rem}
 .orow.t-lead small{color:var(--soft)}
 .orow.path::before{content:"";position:absolute;left:-1.5px;top:10px;bottom:10px;width:5px;border-radius:0 4px 4px 0;background:var(--gold)}
 .orow.on{outline:4px solid var(--coral);outline-offset:1px}
+.orow.sib{margin-top:9px}
 .omore{display:inline-flex;align-items:center;gap:6px;margin:9px 0 0 var(--ind,18px);background:var(--gold);--e:var(--gold-edge);border-radius:999px;padding:6px 16px;font-weight:700;font-size:.98rem;min-height:42px;line-height:1.2}
 
 /* Mayflower */

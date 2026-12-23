@@ -40,6 +40,13 @@
   const LVL = { strong: ["Strong", "check"], needs: ["Needs a document", "need"], missing: ["Missing", "q"] };
   const lvlOf = (g) => (g === "society" || g === "record" ? "strong" : g === "gap" ? "missing" : "needs");
   const onPath = new Set(MAYFLOWER_PATH.concat([25111]));
+  // Sabrina's sisters and brothers stand beside her at the start of the tree. Their ids are "s0", "s1" and so on.
+  const SIBS = SIBLINGS.map((x, i) => Object.assign({ id: "s" + i }, x));
+  const person = (id) => (typeof id === "string" ? SIBS[+id.slice(1)] : P[id]);
+  const pid = (v) => (/^s\d+$/.test(v) ? v : +v);
+  const total = ids.length + SIBS.length;
+  const rootNames = [P[1].n].concat(SIBS.map((x) => x.n)).map((n) => n.split(" ")[0]).join(" and ");
+  const their = SIBS.length ? "their" : "her";
 
   function years(p, words) {
     if (p.living) return "Living";
@@ -51,17 +58,17 @@
   }
   function rel(id) {
     const g = gen(id);
-    if (g === 0) return "This tree starts with Sabrina.";
+    if (g === 0) return "This tree starts with " + rootNames + ".";
     const f = id % 2 === 1;
-    const side = inBranch(id, 2) ? "on her dad's side" : "on her mom's side";
-    if (g === 1) return "Sabrina's " + (f ? "mom" : "dad");
+    const side = "on " + their + (inBranch(id, 2) ? " dad's side" : " mom's side");
+    if (g === 1) return rootNames + "'s " + (f ? "mom" : "dad");
     const base = f ? "grandmother" : "grandfather";
-    if (g === 2) return "Sabrina's " + base + ", " + side;
-    if (g === 3) return "Sabrina's great-" + base + ", " + side;
-    return "Sabrina's " + ord(g - 2) + " great-" + base + ", " + side;
+    if (g === 2) return rootNames + "'s " + base + ", " + side;
+    if (g === 3) return rootNames + "'s great-" + base + ", " + side;
+    return rootNames + "'s " + ord(g - 2) + " great-" + base + ", " + side;
   }
   function colName(g) {
-    if (g === 0) return "Sabrina";
+    if (g === 0) return rootNames;
     if (g === 1) return "Parents";
     if (g === 2) return "Grandparents";
     if (g === 3) return "Great-grandparents";
@@ -94,18 +101,19 @@
   function renderHero() {
     const first = Math.min.apply(null, ids.filter((i) => P[i].b).map((i) => P[i].b));
     $("#heroStats").innerHTML = [
-      [ids.length, "people", "people"],
+      [total, "people", "people"],
       [maxGen + 1, "generations", "tree"],
       [first, "earliest birth", "time"]
     ].map((s) => "<li>" + icon(s[2]) + "<div><b>" + s[0] + "</b><span>" + s[1] + "</span></div></li>").join("");
     const by = { family: 0, record: 0, lead: 0 };
     ids.forEach((i) => by[P[i].c]++);
+    SIBS.forEach((x) => by[x.c]++);
     $("#tierKey").innerHTML = Object.keys(TIER).map((k) => '<li><span class="sw t-' + k + '">' + icon(TIER[k][2]) + "</span><div><b>" + TIER[k][0] + "</b><span>" + TIER[k][1] + " " + by[k] + " people.</span></div></li>").join("") +
       '<li><span class="sw t-gold">' + icon("ship") + "</span><div><b>Gold line</b><span>The Mayflower line.</span></div></li>";
   }
 
   /* ---------- fan ---------- */
-  const FAN = { cx: 500, cy: 522, r0: 42, r1: 494, fs: 11.5 };
+  const FAN = { cx: 500, cy: 522, r0: SIBLINGS.length ? 52 : 42, r1: 494, fs: 11.5 };
   FAN.step = (FAN.r1 - FAN.r0) / maxGen;
   const polar = (r, a) => { const t = (a * Math.PI) / 180; return [FAN.cx + r * Math.cos(t), FAN.cy + r * Math.sin(t)]; };
 
@@ -172,9 +180,12 @@
     const top = polar(FAN.r1 + 10 + fs * 0.9, (A[25110][0] + A[25110][1]) / 2);
     const ic = fs * 2.1, tw = 15 * 0.6 * fs * 1.3, x0 = top[0] - (ic + fs * 0.5 + tw) / 2;
     const endLabel = '<g class="end"><use class="endicon" href="#i-ship" x="' + f2(x0) + '" y="' + f2(top[1] - ic * 0.8) + '" width="' + f2(ic) + '" height="' + f2(ic) + '"/><text class="endlabel" x="' + f2(x0 + ic + fs * 0.5) + '" y="' + f2(top[1]) + '">Mayflower, 1620</text></g>';
-    const centre = '<circle class="sec t-family" data-p="1" cx="' + FAN.cx + '" cy="' + FAN.cy + '" r="' + (FAN.r0 - 1) + '"><title>Sabrina Bohnsack</title></circle>' +
-      (fs * 0.6 * 7 < FAN.r0 * 2 - 8 ? '<text class="t-family" x="' + FAN.cx + '" y="' + f2(FAN.cy - 10) + '" text-anchor="middle">Sabrina</text>' : "");
-    return '<svg viewBox="0 -40 1000 590" role="img" aria-label="Fan chart of ' + ids.length + " ancestors in " + (maxGen + 1) + ' generations. A gold line runs from Sabrina back to William Brewster of the Mayflower."><defs>' + defs + '<linearGradient id="ringFade" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1000" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".16" stop-color="#fff"/><stop offset=".84" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="ringMask" maskUnits="userSpaceOnUse" x="0" y="-40" width="1000" height="590"><rect x="0" y="-40" width="1000" height="590" fill="url(#ringFade)"/></mask></defs><g mask="url(#ringMask)">' + rings + '</g><g class="body">' + secs + labels + centre + thread + knots + "</g>" + endLabel + "</svg>";
+    // The middle holds Sabrina and, on a second line, her sisters and brothers.
+    const mid = [P[1].n.split(" ")[0]].concat(SIBS.length ? ["& " + SIBS.map((x) => x.n.split(" ")[0]).join(" & ")] : []);
+    const fits = Math.max.apply(null, mid.map((t) => t.length)) * fs * 0.6 < FAN.r0 * 2 - 10;
+    const centre = '<circle class="sec t-family" data-p="1" cx="' + FAN.cx + '" cy="' + FAN.cy + '" r="' + (FAN.r0 - 1) + '"><title>' + esc(rootNames) + "</title></circle>" +
+      (fits ? mid.map((t, i) => '<text class="t-family" x="' + FAN.cx + '" y="' + f2(FAN.cy - (mid.length > 1 ? fs * 0.3 : 10) + i * fs * 1.2) + '" text-anchor="middle">' + esc(t) + "</text>").join("") : "");
+    return '<svg viewBox="0 -40 1000 590" role="img" aria-label="Fan chart of ' + total + " people in " + (maxGen + 1) + " generations. A gold line runs from " + esc(rootNames) + ' back to William Brewster of the Mayflower."><defs>' + defs + '<linearGradient id="ringFade" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1000" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".16" stop-color="#fff"/><stop offset=".84" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="ringMask" maskUnits="userSpaceOnUse" x="0" y="-40" width="1000" height="590"><rect x="0" y="-40" width="1000" height="590" fill="url(#ringFade)"/></mask></defs><g mask="url(#ringMask)">' + rings + '</g><g class="body">' + secs + labels + centre + thread + knots + "</g>" + endLabel + "</svg>";
   }
 
   // A small picture of one family: one column of dots per generation, oldest on the left,
@@ -283,8 +294,25 @@
     })(focus, 0);
     const maxL = Math.max.apply(null, Object.keys(nodes).map((k) => nodes[k].l));
     const width = T.padx * 2 + maxL * T.lw + T.nw + 60;
-    const height = Math.max(190, leaf * T.gap + T.top + 14);
+    const sibs = focus === 1 ? SIBS : [];
+    const height = Math.max(190, leaf * T.gap + T.top + 14, nodes[focus].y + sibs.length * T.gap + T.nh / 2 + 20);
     let heads = "", links = "", gold = "", cards = "";
+    const card = (id, p, x, y) => {
+      const lines = wrap(p.n), y0 = y - (lines.length > 1 ? 14 : 5), top = y - T.nh / 2;
+      return '<g class="node t-' + p.c + (id === selected ? " on" : "") + '" data-p="' + id + '" tabindex="0" role="button" aria-label="' + esc(p.n + ", " + years(p, true) + ", " + TIER[p.c][0]) + '">' +
+        '<rect class="lip" x="' + x + '" y="' + (top + 4) + '" width="' + T.nw + '" height="' + T.nh + '" rx="14"/>' +
+        '<rect class="box" x="' + x + '" y="' + top + '" width="' + T.nw + '" height="' + T.nh + '" rx="14"/>' +
+        lines.map((t, j) => '<text class="nm" x="' + (x + 14) + '" y="' + (y0 + j * 19) + '">' + esc(t) + "</text>").join("") +
+        '<text class="yr" x="' + (x + 14) + '" y="' + (y + T.nh / 2 - 10) + '">' + esc(years(p)) + "</text>" +
+        '<use class="ic" href="#i-' + TIER[p.c][2] + '" x="' + (x + T.nw - 32) + '" y="' + (y + T.nh / 2 - 30) + '" width="22" height="22"/></g>';
+    };
+    // Sisters and brothers sit under Sabrina and join the same line up to their parents.
+    sibs.forEach((sb, i) => {
+      const n = nodes[1], y = n.y + (i + 1) * T.gap, x1 = n.x + T.nw, mid = x1 + (T.lw - T.nw) / 2;
+      const d = "M" + x1 + " " + y + "H" + mid + "V" + n.y;
+      gold += '<path class="lnk gold-case" d="' + d + '"/><path class="lnk gold" d="' + d + '"/>';
+      cards += card(sb.id, sb, n.x, y);
+    });
     for (let l = 0; l <= maxL; l++) heads += '<text class="colhead" x="' + (T.padx + l * T.lw) + '" y="26">' + esc(colName(gen(focus) + l)) + "</text>";
     Object.keys(nodes).forEach((k) => {
       const id = +k, n = nodes[k], p = P[id];
@@ -294,13 +322,7 @@
         if (onPath.has(id) && onPath.has(c)) gold += '<path class="lnk gold-case" d="' + d + '"/><path class="lnk gold" d="' + d + '"/>';
         else links += '<path class="lnk' + (P[c].c === "lead" ? " dash" : "") + '" d="' + d + '"/>';
       });
-      const lines = wrap(p.n), y0 = n.y - (lines.length > 1 ? 14 : 5), top = n.y - T.nh / 2;
-      cards += '<g class="node t-' + p.c + (id === selected ? " on" : "") + '" data-p="' + id + '" tabindex="0" role="button" aria-label="' + esc(p.n + ", " + years(p, true) + ", " + TIER[p.c][0]) + '">' +
-        '<rect class="lip" x="' + n.x + '" y="' + (top + 4) + '" width="' + T.nw + '" height="' + T.nh + '" rx="14"/>' +
-        '<rect class="box" x="' + n.x + '" y="' + top + '" width="' + T.nw + '" height="' + T.nh + '" rx="14"/>' +
-        lines.map((s, j) => '<text class="nm" x="' + (n.x + 14) + '" y="' + (y0 + j * 19) + '">' + esc(s) + "</text>").join("") +
-        '<text class="yr" x="' + (n.x + 14) + '" y="' + (n.y + T.nh / 2 - 10) + '">' + esc(years(p)) + "</text>" +
-        '<use class="ic" href="#i-' + TIER[p.c][2] + '" x="' + (n.x + T.nw - 32) + '" y="' + (n.y + T.nh / 2 - 30) + '" width="22" height="22"/></g>';
+      cards += card(id, p, n.x, n.y);
       if (n.hidden) {
         const label = "+" + n.hidden, w = 24 + label.length * 9;
         cards += '<g class="more" data-more="' + id + '" tabindex="0" role="button" aria-label="Open ' + n.hidden + " older ancestors of " + esc(p.n) + '">' +
@@ -328,6 +350,9 @@
       const role = l === 0 ? "" : id % 2 ? "Mother" : "Father";
       let h = '<button type="button" class="orow t-' + p.c + (id === selected ? " on" : "") + (onPath.has(id) ? " path" : "") + '" data-p="' + id + '" aria-label="' + esc((role ? role + ": " : "") + p.n + ", " + years(p, true) + ", " + TIER[p.c][0]) + '">' +
         '<span class="o-main"><b>' + esc(p.n) + "</b><small>" + (role ? "<i>" + role + "</i>" : "") + esc(years(p)) + "</small></span>" + icon(TIER[p.c][2]) + "</button>";
+      if (l === 0 && id === 1) SIBS.forEach((sb) => {
+        h += '<button type="button" class="orow sib t-' + sb.c + (sb.id === selected ? " on" : "") + ' path" data-p="' + sb.id + '" aria-label="' + esc(cap(sb.role) + ": " + sb.n + ", " + years(sb, true)) + '"><span class="o-main"><b>' + esc(sb.n) + "</b><small><i>" + cap(sb.role) + "</i>" + esc(years(sb)) + "</small></span>" + icon(TIER[sb.c][2]) + "</button>";
+      });
       if (hidden) h += '<button type="button" class="omore" data-more="' + id + '" aria-label="Open ' + hidden + " older ancestors of " + esc(p.n) + '">+' + hidden + " older</button>";
       if (kids.length) h += "<ul>" + kids.map((k, j) => {
         const g = onPath.has(id) && onPath.has(k);
@@ -362,7 +387,7 @@
   function setFocus(id) { focus = id; selected = null; renderTree(); }
 
   function showInTree(id) {
-    focus = id >> Math.min(gen(id), 3);
+    focus = typeof id === "string" ? 1 : id >> Math.min(gen(id), 3);
     if (depth < 3) depth = 3;
     selected = id;
     renderTree();
@@ -394,7 +419,7 @@
         return true;
       }
       const n = e.target.closest("[data-p]");
-      if (n) { openSlip(+n.dataset.p, n); return true; }
+      if (n) { openSlip(pid(n.dataset.p), n); return true; }
       return false;
     };
     view.addEventListener("click", act);
@@ -404,14 +429,15 @@
     const run = () => {
       const q = input.value.trim().toLowerCase();
       if (!q) { list.hidden = true; return; }
-      const hit = ids.filter((i) => [P[i].n, P[i].aka || "", P[i].living ? "" : years(P[i]), P[i].p || ""].join(" ").toLowerCase().includes(q)).slice(0, 12);
-      list.innerHTML = hit.length ? hit.map((i) => '<li><button type="button" data-p="' + i + '">' + esc(P[i].n) + "<small>" + esc(cap(years(P[i], true))) + "</small></button></li>").join("") : '<li class="none">No one matches. Try a shorter name.</li>';
+      const everyone = [1].concat(SIBS.map((x) => x.id), ids.slice(1));
+      const hit = everyone.filter((i) => { const x = person(i); return [x.n, x.aka || "", x.living ? "" : years(x), x.p || ""].join(" ").toLowerCase().includes(q); }).slice(0, 12);
+      list.innerHTML = hit.length ? hit.map((i) => '<li><button type="button" data-p="' + i + '">' + esc(person(i).n) + "<small>" + esc(cap(years(person(i), true))) + "</small></button></li>").join("") : '<li class="none">No one matches. Try a shorter name.</li>';
       list.hidden = false;
     };
     input.addEventListener("input", run);
     input.addEventListener("focus", run);
     input.addEventListener("keydown", (e) => { if (e.key === "Enter") { const b = $("[data-p]", list); if (b && !list.hidden) { e.preventDefault(); b.click(); } } });
-    list.addEventListener("click", (e) => { const b = e.target.closest("[data-p]"); if (b) { list.hidden = true; input.blur(); openSlip(+b.dataset.p, coarse.matches ? document.body : input); } });
+    list.addEventListener("click", (e) => { const b = e.target.closest("[data-p]"); if (b) { list.hidden = true; input.blur(); openSlip(pid(b.dataset.p), coarse.matches ? document.body : input); } });
     document.addEventListener("click", (e) => { if (!e.target.closest(".search")) list.hidden = true; });
     const flip = () => renderTree();
     if (narrow.addEventListener) narrow.addEventListener("change", flip); else if (narrow.addListener) narrow.addListener(flip);
@@ -435,11 +461,12 @@
   const cardState = () => history.state && history.state.p;
 
   function openSlip(id, from, fromHistory) {
-    const p = P[id];
+    const p = person(id);
     if (!p) return;
+    const sib = typeof id === "string";
     selected = id;
     if (!slipOpen) opener = from || document.activeElement;
-    const child = id > 1 ? Math.floor(id / 2) : null;
+    const child = !sib && id > 1 ? Math.floor(id / 2) : null;
     const fact = (ic, label, val) => '<li><span class="ico">' + icon(ic) + "</span><div><small>" + label + "</small><b>" + esc(val) + "</b></div></li>";
     let facts = "";
     if (p.living) facts = fact("heart", "Today", "Living. Dates are private.");
@@ -449,17 +476,19 @@
     }
     if (p.p) facts += fact("pin", "Lived in", p.p);
     const kin = [];
-    [[id * 2, "Father"], [id * 2 + 1, "Mother"]].forEach((x) => {
+    (sib ? [[2, "Father"], [3, "Mother"]] : [[id * 2, "Father"], [id * 2 + 1, "Mother"]]).forEach((x) => {
       kin.push(P[x[0]] ? '<button type="button" data-go="' + x[0] + '"><small>' + x[1] + "</small><b>" + esc(P[x[0]].n) + "</b></button>" : '<div class="unknown"><small>' + x[1] + "</small><b>Not found yet</b></div>");
     });
     if (child) kin.push('<button type="button" class="child" data-go="' + child + '"><small>' + (id % 2 ? "Her" : "His") + " child in this tree</small><b>" + esc(P[child].n) + "</b></button>");
+    if (id === 1) SIBS.forEach((x) => kin.push('<button type="button" class="child" data-go="' + x.id + '"><small>' + cap(x.role) + "</small><b>" + esc(x.n) + "</b></button>"));
+    if (sib) [1].concat(SIBS.filter((x) => x.id !== id).map((x) => x.id)).forEach((k) => kin.push('<button type="button" class="child" data-go="' + k + '"><small>' + (k === 1 ? "Sister" : cap(person(k).role)) + "</small><b>" + esc(person(k).n) + "</b></button>"));
     const moments = EVENTS.filter((e) => e[1] === id);
     const ev = p.s.map((k) => '<li><a href="' + esc(S[k].u) + '" target="_blank" rel="noopener noreferrer">' + esc(S[k].t) + "</a>" + esc(S[k].n) + '<span class="st">' + esc(ST[S[k].st][1]) + "</span></li>").join("");
     const body = $("#slipBody");
     body.innerHTML =
       '<span class="tier t-' + p.c + '">' + icon(TIER[p.c][2]) + TIER[p.c][0] + "</span>" +
       "<h2>" + esc(p.n) + "</h2>" +
-      '<p class="rel">' + esc(rel(id)) + (p.aka ? ". Called " + esc(p.aka) + "." : "") + "</p>" +
+      '<p class="rel">' + esc(sib ? P[1].n.split(" ")[0] + "'s " + p.role + ". This tree is " + (p.role === "brother" ? "his" : "hers") + " too." : rel(id)) + (p.aka ? ". Called " + esc(p.aka) + "." : "") + "</p>" +
       lifebar(p) +
       '<ul class="facts">' + facts + "</ul>" +
       "<h3>What we know</h3><ul class=\"story\">" + sentences(p.d).map((s) => "<li>" + esc(s) + "</li>").join("") + "</ul>" +
@@ -469,7 +498,7 @@
     const canShare = !!(navigator.share || (navigator.clipboard && navigator.clipboard.writeText));
     $("#slipActions").innerHTML =
       '<button type="button" class="btn btn-main" id="slipTree">' + icon("tree") + "In the tree</button>" +
-      (onPath.has(id) ? '<button type="button" class="btn btn-gold" id="slipMf">' + icon("ship") + "Mayflower</button>" : "") +
+      (sib || onPath.has(id) ? '<button type="button" class="btn btn-gold" id="slipMf">' + icon("ship") + "Mayflower</button>" : "") +
       (canShare ? '<button type="button" class="btn icon-only" id="slipShare" aria-label="Share this card">' + icon("share") + "</button>" : "");
     slip.setAttribute("aria-label", "Card for " + p.n);
     slip.hidden = false;
@@ -484,7 +513,7 @@
     if (mf) mf.addEventListener("click", () => { closeSlip(true, "stay"); $("#mayflower").scrollIntoView({ behavior: glide() }); });
     const sh = $("#slipShare");
     if (sh) sh.addEventListener("click", () => shareCard(id, sh));
-    $$("[data-go]", slip).forEach((b) => b.addEventListener("click", () => openSlip(+b.dataset.go)));
+    $$("[data-go]", slip).forEach((b) => b.addEventListener("click", () => openSlip(pid(b.dataset.go))));
     // The phone's back button closes the card, and every card has its own address to share.
     if (!fromHistory) {
       try {
@@ -521,13 +550,13 @@
       btn.innerHTML = icon("check");
       setTimeout(() => { if (document.contains(btn)) { btn.innerHTML = icon("share"); btn.setAttribute("aria-label", "Share this card"); } }, 1600);
     };
-    if (navigator.share) navigator.share({ title: P[id].n + ", Bohnsack & Lewis Family Tree", url: url }).catch(() => {});
+    if (navigator.share) navigator.share({ title: person(id).n + ", Lewis & Bohnsack Family Tree", url: url }).catch(() => {});
     else navigator.clipboard.writeText(url).then(() => done("Link copied"), () => {});
   }
 
   function mark() {
-    $$("#treeView .node, #treeView .orow").forEach((n) => n.classList.toggle("on", +n.dataset.p === selected));
-    $$("#fan .sec").forEach((n) => n.classList.toggle("on", +n.dataset.p === selected));
+    $$("#treeView .node, #treeView .orow").forEach((n) => n.classList.toggle("on", n.dataset.p === String(selected)));
+    $$("#fan .sec").forEach((n) => n.classList.toggle("on", n.dataset.p === String(selected)));
   }
 
   function initSlip() {
@@ -536,7 +565,7 @@
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && slipOpen) closeSlip(); });
     window.addEventListener("popstate", (e) => {
       const st = e.state;
-      if (st && st.p && P[st.p]) openSlip(st.p, null, true);
+      if (st && st.p && person(st.p)) openSlip(st.p, null, true);
       else if (slipOpen) closeSlip(true, "popped");
     });
     // Pull the sheet down to close it.
@@ -570,10 +599,10 @@
     slip.addEventListener("touchend", end);
     slip.addEventListener("touchcancel", end);
     // A shared link such as ...#p12 opens that person's card.
-    const m = /^#p(\d+)$/.exec(location.hash);
-    if (m && P[+m[1]]) {
-      try { history.replaceState({ p: +m[1] }, "", location.hash); } catch (e) { /* history can be unavailable */ }
-      openSlip(+m[1], null, true);
+    const m = /^#p(s?\d+)$/.exec(location.hash);
+    if (m && person(pid(m[1]))) {
+      try { history.replaceState({ p: pid(m[1]) }, "", location.hash); } catch (e) { /* history can be unavailable */ }
+      openSlip(pid(m[1]), null, true);
     }
   }
 
@@ -585,11 +614,12 @@
     const words = { strong: "strong links", needs: "need a document", missing: "missing" };
     $("#mfTiles").innerHTML = Object.keys(tally).map((k) => '<li><span class="badge b-' + k + '">' + icon(LVL[k][1]) + "</span><div><b>" + tally[k] + "</b><span>" + words[k] + "</span></div></li>").join("");
     $("#mfMeter").innerHTML = lv.map((l) => '<i class="m-' + l + '"></i>').join("");
-    $("#mfMeter").setAttribute("aria-label", "The 14 links from William Brewster to Sabrina: " + tally.strong + " strong, " + tally.needs + " need a document, " + tally.missing + " missing.");
-    const who = (id) => '<button type="button" class="who" data-p="' + id + '"><b>' + esc(P[id].n) + "</b><span>" + esc(cap(years(P[id], true))) + "</span></button>";
+    $("#mfMeter").setAttribute("aria-label", "The 14 links from William Brewster to " + rootNames + ": " + tally.strong + " strong, " + tally.needs + " need a document, " + tally.missing + " missing.");
+    const who = (id) => '<button type="button" class="who" data-p="' + id + '"><b>' + esc(person(id).n) + "</b><span>" + esc(cap(years(person(id), true))) + "</span></button>";
+    $("#mfLead").textContent = "William Brewster sailed on the Mayflower in 1620. He may be " + rootNames + "'s " + ord(gen(25110) - 2) + " great-grandfather.";
     $("#mfList").innerHTML = MAYFLOWER_PATH.map((id, i) => {
       const next = MAYFLOWER_PATH[i + 1];
-      const head = i === 0 ? '<div class="pair">' + who(25110) + who(25111) + "</div>" : who(id);
+      const head = i === 0 ? '<div class="pair">' + who(25110) + who(25111) + "</div>" : id === 1 && SIBS.length ? '<div class="pair">' + who(1) + SIBS.map((x) => who(x.id)).join("") + "</div>" : who(id);
       let join = "", cls = i ? "p-" + lv[i - 1] : "";
       if (next) {
         const L = LINKS[next], l = lv[i];
@@ -598,7 +628,7 @@
       }
       return '<li class="' + cls.trim() + '"><span class="rung-no" aria-label="Generation ' + (i + 1) + '">' + (i + 1) + "</span>" + head + join + "</li>";
     }).join("");
-    $("#mfList").addEventListener("click", (e) => { const b = e.target.closest("[data-p]"); if (b) openSlip(+b.dataset.p, b); });
+    $("#mfList").addEventListener("click", (e) => { const b = e.target.closest("[data-p]"); if (b) openSlip(pid(b.dataset.p), b); });
     $("#mfSteps").innerHTML = NEXT_STEPS.map((s, i) => '<details class="step"' + (i ? "" : " open") + '><summary><span class="n">' + (i + 1) + "</span><span>" + esc(s[0]) + "</span>" + chev + '</summary><div class="step-body"><p>' + esc(s[1]) + "</p>" + s[2].map((l) => srcBtn(l[0], l[1])).join("") + "</div></details>").join("");
     $("#mfAlso").innerHTML = ALSO_RELATED.map((r) => '<article><span class="ico">' + icon(r.icon) + "</span><div><b>" + esc(r.n) + "</b><p>" + esc(r.d) + "</p>" + r.links.map((l) => srcBtn(l[0], l[1])).join("") + "</div></article>").join("");
   }

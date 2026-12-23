@@ -2,7 +2,7 @@
   "name": "blancestry",
   "version": "1.0.0",
   "private": true,
-  "description": "The Bohnsack and Lewis family tree. A single static page served by GitHub Pages.",
+  "description": "The Lewis and Bohnsack family tree. A single static page served by GitHub Pages.",
   "type": "module",
   "scripts": {
     "build": "node build.mjs",

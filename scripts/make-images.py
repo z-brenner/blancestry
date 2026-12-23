@@ -20,12 +20,12 @@ SOCIAL = """
   const fan = document.querySelector('#fan svg');
   const mark = document.querySelector('.mark svg').outerHTML;
   const sprite = document.querySelector('.sprite').outerHTML;
-  const people = Object.keys(P).length;
+  const people = Object.keys(P).length + SIBLINGS.length;
   document.body.innerHTML = sprite + `
     <div style="width:1200px;height:630px;display:grid;grid-template-columns:520px 1fr;align-items:center;gap:10px;padding:0 20px 0 64px;background:#fbf6ea;overflow:hidden">
       <div>
         <div style="width:92px;height:92px;margin-bottom:26px" id="ogmark">${mark}</div>
-        <div style="font-weight:800;letter-spacing:-.02em;font-size:86px;line-height:1;color:#1d3f66">Bohnsack <span style="color:#c0850a">&amp;</span> Lewis</div>
+        <div style="font-weight:800;letter-spacing:-.02em;font-size:86px;line-height:1;color:#1d3f66">Lewis <span style="color:#c0850a">&amp;</span> Bohnsack</div>
         <div style="font-size:38px;font-weight:500;margin-top:22px;color:#13283e">Family tree</div>
         <div style="display:flex;gap:14px;margin-top:30px;font-size:27px;font-weight:600">
           <span style="background:#1d3f66;color:#fff;border-radius:999px;padding:10px 24px">${people} people</span>

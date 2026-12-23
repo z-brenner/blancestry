@@ -17,6 +17,9 @@ function familyRecord(siteUrl, short) {
   const LEVEL = { society: "Strong", record: "Strong", compiled: "Needs a document", family: "Needs a document", gap: "Missing" };
   const link = (k) => "[" + S[k].t + "](<" + S[k].u + ">)";
   const who = (id) => P[id].n + " (number " + id + ")";
+  const first = (n) => n.split(" ")[0];
+  const roots = [P[1].n].concat(SIBLINGS.map((x) => x.n)).map(first).join(" and ");
+  const their = SIBLINGS.length ? "their" : "her";
 
   function years(p) {
     if (p.living) return "living";
@@ -30,19 +33,19 @@ function familyRecord(siteUrl, short) {
     const g = gen(id);
     if (g === 0) return "the person this tree starts with";
     const f = id % 2 === 1;
-    const side = inBranch(id, 2) ? "on her father's side" : "on her mother's side";
-    if (g === 1) return "Sabrina's " + (f ? "mother" : "father");
+    const side = "on " + their + (inBranch(id, 2) ? " father's side" : " mother's side");
+    if (g === 1) return roots + "'s " + (f ? "mother" : "father");
     const base = f ? "grandmother" : "grandfather";
-    if (g === 2) return "Sabrina's " + base + ", " + side;
-    if (g === 3) return "Sabrina's great-" + base + ", " + side;
-    return "Sabrina's " + ord(g - 2) + " great-" + base + ", " + side;
+    if (g === 2) return roots + "'s " + base + ", " + side;
+    if (g === 3) return roots + "'s great-" + base + ", " + side;
+    return roots + "'s " + ord(g - 2) + " great-" + base + ", " + side;
   }
   function genName(g) {
-    if (g === 0) return "Sabrina";
-    if (g === 1) return "her parents";
-    if (g === 2) return "her grandparents";
-    if (g === 3) return "her great-grandparents";
-    return "her " + ord(g - 2) + " great-grandparents";
+    if (g === 0) return roots;
+    if (g === 1) return their + " parents";
+    if (g === 2) return their + " grandparents";
+    if (g === 3) return their + " great-grandparents";
+    return their + " " + ord(g - 2) + " great-grandparents";
   }
 
   const by = { family: 0, record: 0, lead: 0 };
@@ -52,13 +55,14 @@ function familyRecord(siteUrl, short) {
   const tally = (w) => levels.filter((l) => l === w).length;
   const L = [];
 
-  L.push("# Bohnsack and Lewis family tree: the plain record");
+  L.push("# Lewis and Bohnsack family tree: the plain record");
   L.push("");
-  L.push("This page holds the whole Bohnsack and Lewis family tree in plain words. The charts are at " + siteUrl + " and this page says the same things without charts. Every source was last checked on " + AUDIT_DATE + ".");
+  L.push("This page holds the whole Lewis and Bohnsack family tree in plain words. The charts are at " + siteUrl + " and this page says the same things without charts. Every source was last checked on " + AUDIT_DATE + ".");
   L.push("");
   L.push("## How to read this record");
   L.push("");
-  L.push("- The tree starts with Sabrina Bohnsack and goes back through her direct ancestors. Brothers, sisters, aunts, uncles and cousins are not listed as people.");
+  const sibText = SIBLINGS.map((x) => "her " + x.role + " " + x.n).join(" and ");
+  L.push("- The tree starts with " + P[1].n + (SIBLINGS.length ? " and " + sibText + ". They have the same parents, so every ancestor here belongs to all of them. It" : ". It") + " goes back through " + their + " direct ancestors. Aunts, uncles and cousins are not listed as people.");
   L.push("- Each person has a number. Sabrina is number 1. A person's father has twice their number. A person's mother has twice their number plus one.");
   L.push("- Each person has one of three evidence levels. \"Family knows\" means the family supplied or confirmed it. \"Found in records\" means a record or a published genealogy supports it. \"Still checking\" means it is a lead that has not been proven.");
   L.push("- Living people are listed by name only. Their dates are private and are not in this record.");
@@ -74,21 +78,22 @@ function familyRecord(siteUrl, short) {
   L.push("");
   L.push("## Summary");
   L.push("");
-  L.push("- " + ids.length + " people across " + (maxGen + 1) + " generations.");
+  L.push("- " + (ids.length + SIBLINGS.length) + " people across " + (maxGen + 1) + " generations.");
   L.push("- The earliest known birth year is " + firstBirth + ".");
+  SIBLINGS.forEach((x) => by[x.c]++);
   L.push("- " + by.family + " people are marked \"Family knows\", " + by.record + " are marked \"Found in records\" and " + by.lead + " are marked \"Still checking\".");
-  L.push("- Sabrina's parents are " + P[2].n + " and " + P[3].n + ".");
-  L.push("- Her four grandparents are " + [4, 5, 6, 7].map((i) => P[i].n).join(", ") + ".");
+  L.push("- " + roots + "'s parents are " + P[2].n + " and " + P[3].n + ".");
+  L.push("- " + cap(their) + " four grandparents are " + [4, 5, 6, 7].map((i) => P[i].n).join(", ") + ".");
   L.push("");
 
   L.push("## The Mayflower line");
   L.push("");
-  L.push("William Brewster sailed on the Mayflower in 1620. He may be Sabrina's " + ord(gen(25110) - 2) + " great-grandfather. The line from him to Sabrina has " + levels.length + " links between a parent and a child. " + tally("Strong") + " links are strong, " + tally("Needs a document") + " need a document and " + tally("Missing") + " is missing.");
+  L.push("William Brewster sailed on the Mayflower in 1620. He may be " + roots + "'s " + ord(gen(25110) - 2) + " great-grandfather. The line from him to " + roots + " has " + levels.length + " links between a parent and a child. " + tally("Strong") + " links are strong, " + tally("Needs a document") + " need a document and " + tally("Missing") + " is missing.");
   L.push("");
   L.push("The line, oldest first:");
   L.push("");
   MAYFLOWER_PATH.forEach((id, i) => {
-    L.push((i + 1) + ". " + P[id].n + (id === 25110 ? " and his wife " + P[25111].n : "") + " (" + years(P[id]) + ")");
+    L.push((i + 1) + ". " + P[id].n + (id === 25110 ? " and his wife " + P[25111].n : "") + (id === 1 && SIBLINGS.length ? " and " + sibText : "") + " (" + years(P[id]) + ")");
   });
   L.push("");
   L.push("How strong each link is:");
@@ -109,7 +114,7 @@ function familyRecord(siteUrl, short) {
 
   L.push("## The four families");
   L.push("");
-  L.push("There is one family for each of Sabrina's grandparents.");
+  L.push("There is one family for each of " + roots + "'s grandparents.");
   L.push("");
   FAMILIES.forEach((f) => {
     const mine = ids.filter((i) => inBranch(i, f.root));
@@ -150,6 +155,20 @@ function familyRecord(siteUrl, short) {
       if (ev.length) L.push("- Big moments: " + ev.map((e) => e[0] + ", " + e[2]).join(". ") + ".");
       // Titles only here. The links are listed once, under "All sources", to keep the page short.
       if (p.s.length) L.push("- Sources: " + p.s.map((k) => S[k].t).join("; ") + ".");
+      L.push("");
+    });
+    // Sisters and brothers come right after Sabrina. They have no number of their own.
+    if (g === 0) SIBLINGS.forEach((x) => {
+      L.push("**" + x.n + "**");
+      L.push("");
+      L.push("- Who: " + first(P[1].n) + "'s " + x.role + ". Every ancestor in this record is " + (x.role === "brother" ? "his" : "hers") + " too.");
+      L.push("- Evidence level: " + TIER[x.c] + ".");
+      L.push(x.living ? "- Living. Dates are private." : "- Dates: not recorded here.");
+      L.push("- Father: " + who(2) + ".");
+      L.push("- Mother: " + who(3) + ".");
+      L.push("- On the proposed Mayflower line, through the same parents.");
+      L.push("- What we know: " + x.d);
+      if (x.s.length) L.push("- Sources: " + x.s.map((k) => S[k].t).join("; ") + ".");
       L.push("");
     });
   }

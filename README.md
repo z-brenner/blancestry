@@ -1,8 +1,8 @@
-# Bohnsack & Lewis Family Tree
+# Lewis & Bohnsack Family Tree
 
-A family tree for the Bohnsack and Lewis family. It covers 67 people across 16 generations and shows the evidence behind each one.
+A family tree for the Lewis and Bohnsack family. It covers 68 people across 16 generations and shows the evidence behind each one.
 
-The whole site is one static page. It has no server, no database, no tracking and no outside requests. The font, the styles, the data and the script are all inside `docs/index.html`.
+The whole site is one static page. It has no server, no database, no tracking and no outside requests. The font, the styles, the data and the script are all inside `docs/index.html`. A second page, `docs/family.html`, holds the same tree in plain words with no script at all.
 
 ## How it goes online
 
@@ -33,6 +33,8 @@ All of the family data lives in `src/data.js`.
 * `S` holds the sources, each with a status from the last check.
 * `LINKS` holds the evidence for each step of the Mayflower line.
 * `EVENTS` holds the gold marks on the timeline.
+* `SIBLINGS` holds Sabrina's sisters and brothers. They share every ancestor, so they stand beside her at the start of the tree. Sydney is listed by first name only until the family confirms her last name.
+* `FAMILIES`, `NEXT_STEPS` and `ALSO_RELATED` hold the words on the family cards and in the Mayflower section.
 
 After a change, rebuild the page:
 
@@ -47,6 +49,17 @@ The share image, the PNG icons and the home-screen icons are drawn from the buil
 ```
 python3 scripts/make-images.py
 ```
+
+## For AI assistants
+
+Family members can ask ChatGPT, Claude or Gemini about the tree.
+
+* `docs/family.html` is the whole tree in plain words: every person, the Mayflower line with the strength of each link, the four families and every source. It has no script, so an assistant can read it directly. `src/plain.js` writes it during the build.
+* The card at the top of the main page copies a ready-made question that points at that page. The ChatGPT and Claude buttons also open the assistant with the question filled in. Gemini has no dependable way to do that, so its button copies the question and opens the app for pasting. These link formats are not official and were last checked in December 2026.
+* If an assistant cannot open links, "Copy the whole record" under "See what gets copied" copies the record itself, about 68,000 characters.
+* The question carries only the page address, never a name.
+* The record tells assistants to answer from the page only, not to guess about living people, and not to call the Mayflower line proven.
+* Both pages ask search engines not to index them.
 
 ## On a phone
 
@@ -65,7 +78,7 @@ One rule runs through the whole design. Anything you can tap is a raised tile wi
 ## Privacy
 
 * The page asks search engines not to index it. Link previews still work. Remove the `robots` line in `src/index.template.html` to allow indexing.
-* Living people appear by name only. The build fails if a living person has a date.
+* Living people appear by name only. The build fails if a living person has a date, in the tree or in the plain record.
 * There are no street addresses, phone numbers or contact details.
 * This repository and the site are public, so the names in `src/data.js` are public too. GitHub Pages cannot limit a site to invited people on a free account.
 

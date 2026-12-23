@@ -6,7 +6,7 @@ import vm from "node:vm";
 // The public address of the site. Link previews need a full address for the share image.
 // Override when the site lives elsewhere:  SITE_URL=https://example.com/ node build.mjs
 const SITE_URL = (process.env.SITE_URL || "https://z-brenner.github.io/blancestry/").replace(/\/?$/, "/");
-const DESCRIPTION = "The family tree of the Bohnsack and Lewis family. 67 people across 16 generations, with the records behind each one.";
+const DESCRIPTION = "The family tree of the Lewis and Bohnsack family. 68 people across 16 generations, with the records behind each one.";
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), "utf8");
 const b64 = (p) => readFileSync(new URL(p, import.meta.url)).toString("base64");
@@ -21,8 +21,9 @@ const ship = read("./src/art/ship.svg").trim();
 
 // Integrity checks on the data before anything is written.
 const ctx = {};
-vm.runInNewContext(data + "\n" + plain + "\n;globalThis.__d={S,P,EVENTS,MAYFLOWER_PATH,LINKS,AUDIT,FAMILIES,NEXT_STEPS,ALSO_RELATED,record:familyRecord(" + JSON.stringify(SITE_URL) + ")};", ctx);
-const { S, P, EVENTS, MAYFLOWER_PATH, LINKS, AUDIT, FAMILIES, NEXT_STEPS, ALSO_RELATED, record } = ctx.__d;
+vm.runInNewContext(data + "\n" + plain + "\n;globalThis.__d={S,P,SIBLINGS,EVENTS,MAYFLOWER_PATH,LINKS,AUDIT,FAMILIES,NEXT_STEPS,ALSO_RELATED,record:familyRecord(" + JSON.stringify(SITE_URL) + ")};", ctx);
+const { S, P, SIBLINGS, EVENTS, MAYFLOWER_PATH, LINKS, AUDIT, FAMILIES, NEXT_STEPS, ALSO_RELATED, record } = ctx.__d;
+const people = Object.keys(P).length + SIBLINGS.length;
 const problems = [];
 const used = new Set();
 for (const [id, p] of Object.entries(P)) {
@@ -54,9 +55,14 @@ for (const [id, p] of Object.entries(P)) {
   if (!record.includes(`**${id}. ${p.n}**`)) problems.push(`the plain record leaves out person ${id} (${p.n})`);
   if (p.living && !record.includes(`**${id}. ${p.n}**\n\n- Who: `)) problems.push(`the plain record entry for ${p.n} is malformed`);
 }
+for (const x of SIBLINGS) {
+  if (x.living && (x.b || x.e || x.bx || x.ex)) problems.push(`living person ${x.n} carries a date`);
+  for (const k of x.s) { used.add(k); if (!S[k]) problems.push(`${x.n} cites missing source ${k}`); }
+  if (!record.includes(`**${x.n}**`)) problems.push(`the plain record leaves out ${x.n}`);
+}
 const unused = Object.keys(S).filter((k) => !used.has(k));
 if (unused.length) problems.push(`sources never cited: ${unused.join(", ")}`);
-if (!DESCRIPTION.includes(`${Object.keys(P).length} people`)) problems.push("the page description has the wrong number of people");
+if (!DESCRIPTION.includes(`${people} people`)) problems.push("the page description has the wrong number of people");
 if (problems.length) { console.error("Data problems:\n- " + problems.join("\n- ")); process.exit(1); }
 
 const faviconData = "data:image/svg+xml," + encodeURIComponent(favicon).replace(/'/g, "%27");
@@ -101,8 +107,8 @@ const familyHtml = `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Bohnsack &amp; Lewis Family Tree: the plain record</title>
-<meta name="description" content="The whole Bohnsack and Lewis family tree in plain words: every person, the Mayflower line and every source.">
+<title>Lewis &amp; Bohnsack Family Tree: the plain record</title>
+<meta name="description" content="The whole Lewis and Bohnsack family tree in plain words: every person, the Mayflower line and every source.">
 <meta name="robots" content="noindex,noarchive">
 <meta name="color-scheme" content="light">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
@@ -127,8 +133,8 @@ ${toHtml(record)}
 writeFileSync(new URL("./docs/family.html", import.meta.url), familyHtml);
 // Lets a phone add the site to its home screen with the family icon and no browser bars.
 const manifest = {
-  name: "Bohnsack & Lewis Family Tree",
-  short_name: "B & L Tree",
+  name: "Lewis & Bohnsack Family Tree",
+  short_name: "L & B Tree",
   description: DESCRIPTION,
   start_url: "./",
   scope: "./",
@@ -142,4 +148,4 @@ const manifest = {
   ]
 };
 writeFileSync(new URL("./docs/manifest.webmanifest", import.meta.url), JSON.stringify(manifest, null, 2) + "\n");
-console.log(`Built docs/index.html: ${(html.length / 1024).toFixed(0)} KB, ${Object.keys(P).length} people, ${Object.keys(S).length} sources. Plain record: ${(familyHtml.length / 1024).toFixed(0)} KB. Site address: ${SITE_URL}`);
+console.log(`Built docs/index.html: ${(html.length / 1024).toFixed(0)} KB, ${people} people, ${Object.keys(S).length} sources. Plain record: ${(familyHtml.length / 1024).toFixed(0)} KB. Site address: ${SITE_URL}`);
