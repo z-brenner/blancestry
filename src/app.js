@@ -11,9 +11,16 @@
   const ord = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
   const parents = (id) => [id * 2, id * 2 + 1].filter((i) => P[i]);
   const inBranch = (id, root) => { while (id > root) id = Math.floor(id / 2); return id === root; };
-  const icon = (n) => '<svg aria-hidden="true"><use href="#i-' + n + '"/></svg>';
+  const icon = (n, cls) => "<svg" + (cls ? ' class="' + cls + '"' : "") + ' aria-hidden="true"><use href="#i-' + n + '"/></svg>';
+  const chev = icon("down", "chev");
   const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
   const f2 = (n) => n.toFixed(2);
+  const mq = (q) => window.matchMedia(q);
+  const still = mq("(prefers-reduced-motion: reduce)");
+  const narrow = mq("(max-width: 700px)");   // the tree becomes an outline
+  const sheet = mq("(max-width: 820px)");    // the person card becomes a pull-up sheet
+  const coarse = mq("(pointer: coarse)");
+  const glide = () => (still.matches ? "auto" : "smooth");
 
   const TIER = {
     family: ["Family knows", "The family told us.", "heart"],
@@ -78,7 +85,7 @@
   }
 
   /* ---------- state ---------- */
-  let focus = 1, depth = 3, zoom = 1, selected = null, opener = null;
+  let focus = 1, depth = 3, zoom = 1, selected = null, opener = null, slipOpen = false;
   // The "A A" button also enlarges the labels inside the charts, not only the page text.
   const BIG = 1.18;
   const textScale = () => (document.documentElement.classList.contains("big") ? BIG : 1);
@@ -98,46 +105,60 @@
   }
 
   /* ---------- fan ---------- */
-  const FAN = { cx: 500, cy: 522, r0: 42, r1: 494 };
+  const FAN = { cx: 500, cy: 522, r0: 42, r1: 494, fs: 11.5 };
   FAN.step = (FAN.r1 - FAN.r0) / maxGen;
   const polar = (r, a) => { const t = (a * Math.PI) / 180; return [FAN.cx + r * Math.cos(t), FAN.cy + r * Math.sin(t)]; };
 
-  function fanAngles() {
-    const w = {};
-    const weight = (id) => (w[id] != null ? w[id] : (w[id] = parents(id).length ? parents(id).reduce((a, c) => a + weight(c), 0) : 1));
-    const A = {};
-    (function place(id, a0, a1) {
-      A[id] = [a0, a1];
-      const k = parents(id);
-      if (!k.length) return;
-      const tot = k.reduce((a, c) => a + weight(c), 0);
-      let a = a0;
-      k.forEach((c) => { const span = ((a1 - a0) * weight(c)) / tot; place(c, a, a + span); a += span; });
-    })(1, 180, 360);
-    return A;
+  const fanAngles = (function () {
+    let A = null;
+    return function () {
+      if (A) return A;
+      const w = {};
+      const weight = (id) => (w[id] != null ? w[id] : (w[id] = parents(id).length ? parents(id).reduce((a, c) => a + weight(c), 0) : 1));
+      A = {};
+      (function place(id, a0, a1) {
+        A[id] = [a0, a1];
+        const k = parents(id);
+        if (!k.length) return;
+        const tot = k.reduce((a, c) => a + weight(c), 0);
+        let a = a0;
+        k.forEach((c) => { const span = ((a1 - a0) * weight(c)) / tot; place(c, a, a + span); a += span; });
+      })(1, 180, 360);
+      return A;
+    };
+  })();
+
+  function wedge(id) {
+    const A = fanAngles(), g = gen(id), a0 = A[id][0], a1 = A[id][1];
+    const r0 = FAN.r0 + (g - 1) * FAN.step, r1 = r0 + FAN.step;
+    const o0 = polar(r1, a0), o1 = polar(r1, a1), i1 = polar(r0, a1), i0 = polar(r0, a0);
+    const big = a1 - a0 > 180 ? 1 : 0;
+    return "M" + f2(o0[0]) + " " + f2(o0[1]) + "A" + f2(r1) + " " + f2(r1) + " 0 " + big + " 1 " + f2(o1[0]) + " " + f2(o1[1]) + "L" + f2(i1[0]) + " " + f2(i1[1]) + "A" + f2(r0) + " " + f2(r0) + " 0 " + big + " 0 " + f2(i0[0]) + " " + f2(i0[1]) + "Z";
   }
 
   function fanSvg() {
-    const A = fanAngles();
-    let secs = "", labels = "", defs = "";
+    const A = fanAngles(), fs = FAN.fs;
+    let secs = "", labels = "", defs = "", rings = "";
+    for (let g = 1; g <= maxGen; g++) {
+      const r = FAN.r0 + g * FAN.step;
+      rings += '<path class="ring" d="M' + f2(FAN.cx - r) + " " + FAN.cy + "A" + f2(r) + " " + f2(r) + " 0 0 1 " + f2(FAN.cx + r) + " " + FAN.cy + '"/>';
+    }
     ids.forEach((id) => {
       if (id === 1) return;
       const p = P[id], g = gen(id), a0 = A[id][0], a1 = A[id][1];
-      const r0 = FAN.r0 + (g - 1) * FAN.step, r1 = r0 + FAN.step, rm = (r0 + r1) / 2;
-      const o0 = polar(r1, a0), o1 = polar(r1, a1), i1 = polar(r0, a1), i0 = polar(r0, a0);
-      const big = a1 - a0 > 180 ? 1 : 0;
-      secs += '<path class="sec t-' + p.c + '" data-p="' + id + '" d="M' + f2(o0[0]) + " " + f2(o0[1]) + "A" + f2(r1) + " " + f2(r1) + " 0 " + big + " 1 " + f2(o1[0]) + " " + f2(o1[1]) + "L" + f2(i1[0]) + " " + f2(i1[1]) + "A" + f2(r0) + " " + f2(r0) + " 0 " + big + " 0 " + f2(i0[0]) + " " + f2(i0[1]) + 'Z"><title>' + esc(p.n + ", " + years(p, true)) + "</title></path>";
+      const rm = FAN.r0 + (g - 0.5) * FAN.step, big = a1 - a0 > 180 ? 1 : 0;
+      secs += '<path class="sec t-' + p.c + (g % 2 ? "" : " alt") + '" data-p="' + id + '" d="' + wedge(id) + '"><title>' + esc(p.n + ", " + years(p, true)) + "</title></path>";
       const arc = (rm * (a1 - a0) * Math.PI) / 180;
       const first = p.n.replace(/^Captain /, "").split(" ")[0];
       const opts = [p.n, first + " " + surname(p.n), g <= 1 ? first : surname(p.n)];
       // People on the gold line keep their label in the left half so the line never crosses it.
       const threaded = MAYFLOWER_PATH.indexOf(id) > -1;
       const room = threaded ? arc * 0.5 - 14 : arc - 14;
-      const label = opts.find((t) => t.length * 6.8 * textScale() <= room);
+      const label = opts.find((t) => t.length * fs * 0.6 <= room);
       if (label) {
         const m0 = polar(rm, a0), m1 = polar(rm, a1);
         defs += '<path id="fl' + id + '" d="M' + f2(m0[0]) + " " + f2(m0[1]) + "A" + f2(rm) + " " + f2(rm) + " 0 " + big + " 1 " + f2(m1[0]) + " " + f2(m1[1]) + '"/>';
-        labels += '<text class="t-' + p.c + '" dy="4"><textPath href="#fl' + id + '" startOffset="' + (threaded ? 25 : 50) + '%" text-anchor="middle">' + esc(label) + "</textPath></text>";
+        labels += '<text class="t-' + p.c + '" dy="' + f2(fs * 0.35) + '"><textPath href="#fl' + id + '" startOffset="' + (threaded ? 25 : 50) + '%" text-anchor="middle">' + esc(label) + "</textPath></text>";
       }
     });
     const pts = MAYFLOWER_PATH.slice().reverse().map((id) => {
@@ -148,26 +169,64 @@
     const d = "M" + pts.map((q) => f2(q[0]) + " " + f2(q[1])).join("L");
     const thread = '<path class="thread-case" d="' + d + '"/><path class="thread" d="' + d + '"/>';
     const knots = pts.slice(1).map((q) => '<circle class="knot" cx="' + f2(q[0]) + '" cy="' + f2(q[1]) + '" r="4"/>').join("");
-    const top = polar(FAN.r1 + 20, (A[25110][0] + A[25110][1]) / 2);
-    const endLabel = '<use class="endicon" href="#i-ship" x="' + f2(top[0] - 92) + '" y="' + f2(top[1] - 19) + '" width="24" height="24"/><text class="endlabel" x="' + f2(top[0] - 62) + '" y="' + f2(top[1]) + '">Mayflower, 1620</text>';
-    const centre = '<circle class="sec t-family" data-p="1" cx="' + FAN.cx + '" cy="' + FAN.cy + '" r="' + (FAN.r0 - 1) + '"><title>Sabrina Bohnsack</title></circle><text class="t-family" x="' + FAN.cx + '" y="' + (FAN.cy - 10) + '" text-anchor="middle">Sabrina</text>';
-    return '<svg viewBox="0 -40 1000 590" role="img" aria-label="Fan chart of ' + ids.length + " ancestors in " + (maxGen + 1) + ' generations. A gold line runs from Sabrina back to William Brewster of the Mayflower."><defs>' + defs + "</defs>" + secs + labels + centre + thread + knots + endLabel + "</svg>";
+    const top = polar(FAN.r1 + 10 + fs * 0.9, (A[25110][0] + A[25110][1]) / 2);
+    const ic = fs * 2.1, tw = 15 * 0.6 * fs * 1.3, x0 = top[0] - (ic + fs * 0.5 + tw) / 2;
+    const endLabel = '<g class="end"><use class="endicon" href="#i-ship" x="' + f2(x0) + '" y="' + f2(top[1] - ic * 0.8) + '" width="' + f2(ic) + '" height="' + f2(ic) + '"/><text class="endlabel" x="' + f2(x0 + ic + fs * 0.5) + '" y="' + f2(top[1]) + '">Mayflower, 1620</text></g>';
+    const centre = '<circle class="sec t-family" data-p="1" cx="' + FAN.cx + '" cy="' + FAN.cy + '" r="' + (FAN.r0 - 1) + '"><title>Sabrina Bohnsack</title></circle>' +
+      (fs * 0.6 * 7 < FAN.r0 * 2 - 8 ? '<text class="t-family" x="' + FAN.cx + '" y="' + f2(FAN.cy - 10) + '" text-anchor="middle">Sabrina</text>' : "");
+    return '<svg viewBox="0 -40 1000 590" role="img" aria-label="Fan chart of ' + ids.length + " ancestors in " + (maxGen + 1) + ' generations. A gold line runs from Sabrina back to William Brewster of the Mayflower."><defs>' + defs + '<linearGradient id="ringFade" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1000" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".16" stop-color="#fff"/><stop offset=".84" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="ringMask" maskUnits="userSpaceOnUse" x="0" y="-40" width="1000" height="590"><rect x="0" y="-40" width="1000" height="590" fill="url(#ringFade)"/></mask></defs><g mask="url(#ringMask)">' + rings + '</g><g class="body">' + secs + labels + centre + thread + knots + "</g>" + endLabel + "</svg>";
   }
 
-  function drawFan() {
+  // A small picture of one family: one column of dots per generation, oldest on the left,
+  // like the timeline. All four use the same scale, so a deep family looks long and a short one looks short.
+  const GLYPH = (function () {
+    let most = 1;
+    [4, 5, 6, 7].forEach((r) => { const n = {}; ids.forEach((i) => { if (inBranch(i, r)) { n[gen(i)] = (n[gen(i)] || 0) + 1; most = Math.max(most, n[gen(i)]); } }); });
+    return { u: 14, most: most, gens: maxGen - 1 };
+  })();
+  function famGlyph(root) {
+    const u = GLYPH.u, W = GLYPH.gens * u + 4, H = GLYPH.most * u + 4, cols = {};
+    ids.forEach((i) => { if (inBranch(i, root)) (cols[gen(i)] = cols[gen(i)] || []).push(i); });
+    let dots = "";
+    Object.keys(cols).forEach((g) => {
+      cols[g].forEach((id, k) => {
+        const cx = W - 2 - (g - 2 + 0.5) * u, cy = H / 2 + (k - (cols[g].length - 1) / 2) * u;
+        dots += '<circle class="t-' + P[id].c + (onPath.has(id) ? " path" : "") + '" cx="' + f2(cx) + '" cy="' + f2(cy) + '" r="5"/>';
+      });
+    });
+    return '<svg viewBox="0 0 ' + W + " " + H + '" aria-hidden="true">' + dots + "</svg>";
+  }
+
+  function paintFan() {
     $("#fan").innerHTML = fanSvg();
     // Crop the drawing to what is actually there, so the chart fills its column.
     const svg = $("#fan svg");
-    if (svg.getBBox) {
-      const bb = svg.getBBox(), pad = 10;
-      if (bb.width > 0) svg.setAttribute("viewBox", f2(bb.x - pad) + " " + f2(bb.y - pad) + " " + f2(bb.width + pad * 2) + " " + f2(bb.height + pad * 2));
-    }
+    if (!svg.getBBox) return 1;
+    const a = $(".body", svg).getBBox(), e = $(".end", svg).getBBox(), pad = 8;
+    if (!(a.width > 0)) return 1;
+    const x = Math.min(a.x, e.x) - pad, y = Math.min(a.y, e.y) - pad;
+    const w = Math.max(a.x + a.width, e.x + e.width) + pad - x, h = Math.max(a.y + a.height, e.y + e.height) + pad - y;
+    svg.setAttribute("viewBox", f2(x) + " " + f2(y) + " " + f2(w) + " " + f2(h));
+    // The faint generation rings fade out toward the sides of the drawing.
+    const fade = $("#ringFade", svg), mask = $("#ringMask", svg);
+    fade.setAttribute("x1", f2(x)); fade.setAttribute("x2", f2(x + w));
+    [mask, mask.firstChild].forEach((n) => { n.setAttribute("x", f2(x)); n.setAttribute("y", f2(y)); n.setAttribute("width", f2(w)); n.setAttribute("height", f2(h)); });
+    svg.style.setProperty("--fs", FAN.fs + "px");
+    const r = svg.getBoundingClientRect();
+    return r.width ? Math.min(r.width / w, r.height / h) : 1;
+  }
+
+  function drawFan() {
+    // Names inside the fan stay readable on a small screen: fewer of them fit, but each is big enough.
+    const scale = paintFan();
+    const want = Math.min(21, Math.max(11.5, 10.5 / scale)) * textScale();
+    if (Math.abs(want - FAN.fs) > 0.4) { FAN.fs = want; paintFan(); }
     mark();
   }
 
   function renderFan() {
     drawFan();
-    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (!still.matches) {
       $$("#fan .thread, #fan .thread-case").forEach((t) => {
         if (!t.getTotalLength) return;
         const len = t.getTotalLength();
@@ -178,24 +237,21 @@
         t.style.strokeDashoffset = "0";
       });
     }
-    const readout = $("#fanReadout"), idle = readout.textContent;
+    const readout = $("#fanReadout");
+    const idle = icon("tap") + "<span>" + esc(readout.textContent) + "</span>";
+    readout.innerHTML = idle;
     $("#fan").addEventListener("pointerover", (e) => {
       const s = e.target.closest("[data-p]");
       if (!s) return;
-      const id = +s.dataset.p, p = P[id];
+      const p = P[+s.dataset.p];
       readout.textContent = p.n + ". " + cap(years(p, true)) + ".";
     });
-    $("#fan").addEventListener("pointerleave", () => { readout.textContent = idle; });
+    $("#fan").addEventListener("pointerleave", () => { readout.innerHTML = idle; });
     $("#fan").addEventListener("click", (e) => { const s = e.target.closest("[data-p]"); if (s) openSlip(+s.dataset.p); });
   }
 
   /* ---------- tree ---------- */
-  const T = { nw: 218, nh: 68, lw: 270, gap: 84, padx: 18, top: 46, chars: 20 };
-  // On a phone the cards are narrower, so the next generation always peeks in from the right.
-  function sizeTree() {
-    const small = window.innerWidth < 600;
-    T.nw = small ? 176 : 218; T.lw = small ? 204 : 270; T.chars = small ? 15 : 20; T.padx = small ? 12 : 18;
-  }
+  const T = { nw: 218, nh: 68, lw: 270, gap: 86, padx: 18, top: 46, chars: 20 };
 
   function wrap(name) {
     const words = name.split(" "), lines = [""];
@@ -209,9 +265,10 @@
     return lines;
   }
 
-  function renderTree(keepScroll) {
-    sizeTree();
+  // Wide screens: a chart that reads left to right, one column per generation.
+  function renderChart(keepScroll) {
     const view = $("#treeView");
+    view.classList.remove("outline");
     const nodes = {};
     let leaf = 0;
     (function layout(id, l) {
@@ -237,16 +294,17 @@
         if (onPath.has(id) && onPath.has(c)) gold += '<path class="lnk gold-case" d="' + d + '"/><path class="lnk gold" d="' + d + '"/>';
         else links += '<path class="lnk' + (P[c].c === "lead" ? " dash" : "") + '" d="' + d + '"/>';
       });
-      const lines = wrap(p.n), y0 = n.y - (lines.length > 1 ? 14 : 5);
+      const lines = wrap(p.n), y0 = n.y - (lines.length > 1 ? 14 : 5), top = n.y - T.nh / 2;
       cards += '<g class="node t-' + p.c + (id === selected ? " on" : "") + '" data-p="' + id + '" tabindex="0" role="button" aria-label="' + esc(p.n + ", " + years(p, true) + ", " + TIER[p.c][0]) + '">' +
-        '<rect class="box" x="' + n.x + '" y="' + (n.y - T.nh / 2) + '" width="' + T.nw + '" height="' + T.nh + '" rx="14"/>' +
+        '<rect class="lip" x="' + n.x + '" y="' + (top + 4) + '" width="' + T.nw + '" height="' + T.nh + '" rx="14"/>' +
+        '<rect class="box" x="' + n.x + '" y="' + top + '" width="' + T.nw + '" height="' + T.nh + '" rx="14"/>' +
         lines.map((s, j) => '<text class="nm" x="' + (n.x + 14) + '" y="' + (y0 + j * 19) + '">' + esc(s) + "</text>").join("") +
         '<text class="yr" x="' + (n.x + 14) + '" y="' + (n.y + T.nh / 2 - 10) + '">' + esc(years(p)) + "</text>" +
         '<use class="ic" href="#i-' + TIER[p.c][2] + '" x="' + (n.x + T.nw - 32) + '" y="' + (n.y + T.nh / 2 - 30) + '" width="22" height="22"/></g>';
       if (n.hidden) {
         const label = "+" + n.hidden, w = 24 + label.length * 9;
         cards += '<g class="more" data-more="' + id + '" tabindex="0" role="button" aria-label="Open ' + n.hidden + " older ancestors of " + esc(p.n) + '">' +
-          '<rect x="' + (n.x + T.nw + 8) + '" y="' + (n.y - 14) + '" width="' + w + '" height="28" rx="14"/>' +
+          '<rect x="' + (n.x + T.nw + 8) + '" y="' + (n.y - 15) + '" width="' + w + '" height="30" rx="15"/>' +
           '<text x="' + (n.x + T.nw + 8 + w / 2) + '" y="' + (n.y + 5) + '" text-anchor="middle">' + label + "</text></g>";
       }
     });
@@ -257,6 +315,35 @@
       view.scrollTop = target ? Math.max(0, target.y * z - view.clientHeight / 2) : 0;
       view.scrollLeft = target ? Math.max(0, target.x * z - 40) : 0;
     }
+  }
+
+  // Phones: an outline. Each person's parents hang underneath, so there is nothing to drag sideways.
+  function renderOutline() {
+    const view = $("#treeView");
+    view.classList.add("outline");
+    let maxL = 0;
+    const row = (id, l) => {
+      maxL = Math.max(maxL, l);
+      const p = P[id], kids = l < depth ? parents(id) : [], hidden = l >= depth ? countAnc(id) : 0;
+      const role = l === 0 ? "" : id % 2 ? "Mother" : "Father";
+      let h = '<button type="button" class="orow t-' + p.c + (id === selected ? " on" : "") + (onPath.has(id) ? " path" : "") + '" data-p="' + id + '" aria-label="' + esc((role ? role + ": " : "") + p.n + ", " + years(p, true) + ", " + TIER[p.c][0]) + '">' +
+        '<span class="o-main"><b>' + esc(p.n) + "</b><small>" + (role ? "<i>" + role + "</i>" : "") + esc(years(p)) + "</small></span>" + icon(TIER[p.c][2]) + "</button>";
+      if (hidden) h += '<button type="button" class="omore" data-more="' + id + '" aria-label="Open ' + hidden + " older ancestors of " + esc(p.n) + '">+' + hidden + " older</button>";
+      if (kids.length) h += "<ul>" + kids.map((k, j) => {
+        const g = onPath.has(id) && onPath.has(k);
+        const pass = j === 0 && kids[1] && onPath.has(id) && onPath.has(kids[1]);
+        return '<li class="' + (g ? "gold" : "") + (pass ? " pass" : "") + '">' + row(k, l + 1) + "</li>";
+      }).join("") + "</ul>";
+      return h;
+    };
+    const html = row(focus, 0);
+    // Deep trees get a smaller step so the last cards still have room for a name.
+    const step = Math.max(7, Math.min(20, Math.floor((view.clientWidth * 0.42) / Math.max(1, maxL))));
+    view.innerHTML = '<ul class="ol" style="--ind:' + step + 'px"><li>' + html + "</li></ul>";
+  }
+
+  function renderTree(keepScroll) {
+    if (narrow.matches) renderOutline(); else renderChart(keepScroll);
     renderCrumbs();
     $$("#branchChips button").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.root === focus)));
     $$("[data-depth]").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.depth === depth)));
@@ -265,7 +352,9 @@
   function renderCrumbs() {
     const chain = [];
     for (let i = focus; i >= 1; i = Math.floor(i / 2)) chain.unshift(i);
-    $("#crumbs").innerHTML = chain.length < 2 ? "" : chain.map((i, k) => (k === chain.length - 1
+    // A long path would fill the screen, so only the start and the last few steps are shown.
+    const shown = chain.length > 5 ? [chain[0], null].concat(chain.slice(-3)) : chain;
+    $("#crumbs").innerHTML = chain.length < 2 ? "" : shown.map((i, k) => (i == null ? '<span class="sep" aria-hidden="true">\u2026 \u203a</span>' : k === shown.length - 1
       ? '<span class="here">' + esc(P[i].n) + "</span>"
       : '<button type="button" data-focus="' + i + '">' + esc(P[i].n) + '</button><span class="sep" aria-hidden="true">\u203a</span>')).join("");
   }
@@ -277,9 +366,12 @@
     if (depth < 3) depth = 3;
     selected = id;
     renderTree();
-    closeSlip(true);
-    $("#tree").scrollIntoView({ behavior: "smooth", block: "start" });
+    closeSlip(true, "stay");
     const node = $('#treeView [data-p="' + id + '"]');
+    // On a phone, or a short window, bring the person to the middle of the screen. Otherwise show the whole section.
+    if (narrow.matches && node) node.scrollIntoView({ behavior: glide(), block: "center" });
+    else if (window.innerHeight < 720) $("#treeView").scrollIntoView({ behavior: glide(), block: "center" });
+    else $("#tree").scrollIntoView({ behavior: glide(), block: "start" });
     if (node) node.focus({ preventScroll: true });
   }
 
@@ -294,13 +386,19 @@
     const view = $("#treeView");
     const act = (e) => {
       const m = e.target.closest("[data-more]");
-      if (m) { setFocus(+m.dataset.more); const f = $('#treeView [data-p="' + focus + '"]'); if (f) f.focus({ preventScroll: true }); return true; }
+      if (m) {
+        setFocus(+m.dataset.more);
+        const f = $('#treeView [data-p="' + focus + '"]');
+        if (f) f.focus({ preventScroll: true });
+        if (narrow.matches) $("#tree").scrollIntoView({ behavior: glide(), block: "start" });
+        return true;
+      }
       const n = e.target.closest("[data-p]");
       if (n) { openSlip(+n.dataset.p, n); return true; }
       return false;
     };
     view.addEventListener("click", act);
-    view.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && act(e)) e.preventDefault(); });
+    view.addEventListener("keydown", (e) => { if (e.target.closest("svg") && (e.key === "Enter" || e.key === " ") && act(e)) e.preventDefault(); });
 
     const input = $("#search"), list = $("#results");
     const run = () => {
@@ -312,8 +410,11 @@
     };
     input.addEventListener("input", run);
     input.addEventListener("focus", run);
-    list.addEventListener("click", (e) => { const b = e.target.closest("[data-p]"); if (b) { list.hidden = true; openSlip(+b.dataset.p, input); } });
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter") { const b = $("[data-p]", list); if (b && !list.hidden) { e.preventDefault(); b.click(); } } });
+    list.addEventListener("click", (e) => { const b = e.target.closest("[data-p]"); if (b) { list.hidden = true; input.blur(); openSlip(+b.dataset.p, coarse.matches ? document.body : input); } });
     document.addEventListener("click", (e) => { if (!e.target.closest(".search")) list.hidden = true; });
+    const flip = () => renderTree();
+    if (narrow.addEventListener) narrow.addEventListener("change", flip); else if (narrow.addListener) narrow.addListener(flip);
     renderTree();
   }
 
@@ -330,11 +431,14 @@
     return '<svg class="lifebar" viewBox="0 0 400 46" role="img" aria-label="Where this life falls between 1540 and today"><line class="axis" x1="12" y1="16" x2="388" y2="16"/>' + ticks + '<line class="span t-' + p.c + '" x1="' + f2(x(b)) + '" y1="16" x2="' + f2(x(e)) + '" y2="16"/></svg>';
   }
 
-  function openSlip(id, from) {
+  const pageUrl = () => location.href.split("#")[0];
+  const cardState = () => history.state && history.state.p;
+
+  function openSlip(id, from, fromHistory) {
     const p = P[id];
     if (!p) return;
     selected = id;
-    opener = from || document.activeElement;
+    if (!slipOpen) opener = from || document.activeElement;
     const child = id > 1 ? Math.floor(id / 2) : null;
     const fact = (ic, label, val) => '<li><span class="ico">' + icon(ic) + "</span><div><small>" + label + "</small><b>" + esc(val) + "</b></div></li>";
     let facts = "";
@@ -351,8 +455,9 @@
     if (child) kin.push('<button type="button" class="child" data-go="' + child + '"><small>' + (id % 2 ? "Her" : "His") + " child in this tree</small><b>" + esc(P[child].n) + "</b></button>");
     const moments = EVENTS.filter((e) => e[1] === id);
     const ev = p.s.map((k) => '<li><a href="' + esc(S[k].u) + '" target="_blank" rel="noopener noreferrer">' + esc(S[k].t) + "</a>" + esc(S[k].n) + '<span class="st">' + esc(ST[S[k].st][1]) + "</span></li>").join("");
-    $("#slipBody").innerHTML =
-      '<div class="slip-top"><span class="tier t-' + p.c + '">' + icon(TIER[p.c][2]) + TIER[p.c][0] + '</span><button type="button" class="slip-close" id="slipClose">' + icon("x") + "Close</button></div>" +
+    const body = $("#slipBody");
+    body.innerHTML =
+      '<span class="tier t-' + p.c + '">' + icon(TIER[p.c][2]) + TIER[p.c][0] + "</span>" +
       "<h2>" + esc(p.n) + "</h2>" +
       '<p class="rel">' + esc(rel(id)) + (p.aka ? ". Called " + esc(p.aka) + "." : "") + "</p>" +
       lifebar(p) +
@@ -360,35 +465,117 @@
       "<h3>What we know</h3><ul class=\"story\">" + sentences(p.d).map((s) => "<li>" + esc(s) + "</li>").join("") + "</ul>" +
       (moments.length ? "<h3>Big moments</h3><ul class=\"moments\">" + moments.map((m) => "<li>" + icon("ring") + "<span><b>" + m[0] + ".</b> " + esc(m[2]) + ".</span></li>").join("") + "</ul>" : "") +
       "<h3>Family</h3><div class=\"kin\">" + kin.join("") + "</div>" +
-      (p.s.length ? '<details class="ev"><summary>' + icon("book") + "Where this comes from (" + p.s.length + ")</summary><ul>" + ev + "</ul></details>" : "") +
-      '<div class="slip-actions"><button type="button" class="btn btn-main" id="slipTree">' + icon("tree") + "Show in tree</button>" + (onPath.has(id) ? '<button type="button" class="btn btn-gold" id="slipMf">' + icon("ship") + "Mayflower line</button>" : "") + "</div>";
+      (p.s.length ? '<details class="ev"><summary>' + icon("book") + "Where this comes from (" + p.s.length + ")</summary><ul>" + ev + "</ul></details>" : "");
+    const canShare = !!(navigator.share || (navigator.clipboard && navigator.clipboard.writeText));
+    $("#slipActions").innerHTML =
+      '<button type="button" class="btn btn-main" id="slipTree">' + icon("tree") + "In the tree</button>" +
+      (onPath.has(id) ? '<button type="button" class="btn btn-gold" id="slipMf">' + icon("ship") + "Mayflower</button>" : "") +
+      (canShare ? '<button type="button" class="btn icon-only" id="slipShare" aria-label="Share this card">' + icon("share") + "</button>" : "");
+    slip.setAttribute("aria-label", "Card for " + p.n);
     slip.hidden = false;
     scrim.hidden = false;
+    slip.style.transform = "";
+    document.documentElement.classList.toggle("locked", sheet.matches);
     requestAnimationFrame(() => slip.classList.add("open"));
-    $("#slipBody").scrollTop = 0;
-    $("#slipBody").focus({ preventScroll: true });
-    $("#slipClose").addEventListener("click", () => closeSlip());
+    body.scrollTop = 0;
+    body.focus({ preventScroll: true });
     $("#slipTree").addEventListener("click", () => showInTree(id));
     const mf = $("#slipMf");
-    if (mf) mf.addEventListener("click", () => { closeSlip(true); $("#mayflower").scrollIntoView({ behavior: "smooth" }); });
-    $$("[data-go]", slip).forEach((b) => b.addEventListener("click", () => openSlip(+b.dataset.go, opener)));
+    if (mf) mf.addEventListener("click", () => { closeSlip(true, "stay"); $("#mayflower").scrollIntoView({ behavior: glide() }); });
+    const sh = $("#slipShare");
+    if (sh) sh.addEventListener("click", () => shareCard(id, sh));
+    $$("[data-go]", slip).forEach((b) => b.addEventListener("click", () => openSlip(+b.dataset.go)));
+    // The phone's back button closes the card, and every card has its own address to share.
+    if (!fromHistory) {
+      try {
+        if (slipOpen && cardState()) history.replaceState({ p: id, pushed: !!history.state.pushed }, "", "#p" + id);
+        else history.pushState({ p: id, pushed: true }, "", "#p" + id);
+      } catch (e) { /* history can be unavailable */ }
+    }
+    slipOpen = true;
     mark();
   }
 
-  function closeSlip(silent) {
+  // how: undefined = step back in history, "stay" = keep this history entry, "popped" = the browser already went back
+  function closeSlip(silent, how) {
+    if (!slipOpen) return;
+    slipOpen = false;
     slip.classList.remove("open");
+    slip.style.transform = "";
     scrim.hidden = true;
-    setTimeout(() => { if (!slip.classList.contains("open")) slip.hidden = true; }, 240);
+    document.documentElement.classList.remove("locked");
+    setTimeout(() => { if (!slipOpen) slip.hidden = true; }, 300);
     if (!silent && opener && document.contains(opener) && opener.focus) opener.focus({ preventScroll: true });
+    try {
+      // Step back only over an entry this page added. A card opened from a shared link has nothing behind it.
+      if (how === "popped" || !cardState()) { /* nothing to tidy */ }
+      else if (how !== "stay" && history.state.pushed) history.back();
+      else history.replaceState(null, "", pageUrl());
+    } catch (e) { /* history can be unavailable */ }
+  }
+
+  function shareCard(id, btn) {
+    const url = pageUrl() + "#p" + id;
+    const done = (msg) => {
+      btn.setAttribute("aria-label", msg);
+      btn.innerHTML = icon("check");
+      setTimeout(() => { if (document.contains(btn)) { btn.innerHTML = icon("share"); btn.setAttribute("aria-label", "Share this card"); } }, 1600);
+    };
+    if (navigator.share) navigator.share({ title: P[id].n + ", Bohnsack & Lewis Family Tree", url: url }).catch(() => {});
+    else navigator.clipboard.writeText(url).then(() => done("Link copied"), () => {});
   }
 
   function mark() {
-    $$("#treeView .node").forEach((n) => n.classList.toggle("on", +n.dataset.p === selected));
+    $$("#treeView .node, #treeView .orow").forEach((n) => n.classList.toggle("on", +n.dataset.p === selected));
     $$("#fan .sec").forEach((n) => n.classList.toggle("on", +n.dataset.p === selected));
   }
 
-  scrim.addEventListener("click", () => closeSlip());
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !slip.hidden) closeSlip(); });
+  function initSlip() {
+    scrim.addEventListener("click", () => closeSlip());
+    $("#slipClose").addEventListener("click", () => closeSlip());
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && slipOpen) closeSlip(); });
+    window.addEventListener("popstate", (e) => {
+      const st = e.state;
+      if (st && st.p && P[st.p]) openSlip(st.p, null, true);
+      else if (slipOpen) closeSlip(true, "popped");
+    });
+    // Pull the sheet down to close it.
+    const inner = $("#slipBody");
+    let x0 = 0, y0 = null, dy = 0, t0 = 0, armed = false, dragging = false;
+    slip.addEventListener("touchstart", (e) => {
+      if (!sheet.matches || e.touches.length !== 1) { y0 = null; return; }
+      armed = !!e.target.closest(".slip-bar") || (inner.contains(e.target) && inner.scrollTop <= 0);
+      x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dy = 0; t0 = Date.now(); dragging = false;
+    }, { passive: true });
+    slip.addEventListener("touchmove", (e) => {
+      if (y0 == null || !armed) return;
+      dy = e.touches[0].clientY - y0;
+      const dx = e.touches[0].clientX - x0;
+      if (!dragging) {
+        if (dy > 10 && Math.abs(dy) > Math.abs(dx) * 1.2) { dragging = true; slip.classList.add("drag"); }
+        else { if (dy < -6 || Math.abs(dx) > 14) armed = false; return; }
+      }
+      if (e.cancelable) e.preventDefault();
+      slip.style.transform = "translateY(" + Math.max(0, dy) + "px)";
+    }, { passive: false });
+    const end = () => {
+      if (dragging) {
+        slip.classList.remove("drag");
+        const fast = dy / Math.max(1, Date.now() - t0) > 0.55;
+        slip.style.transform = "";
+        if (dy > 130 || (fast && dy > 45)) closeSlip();
+      }
+      y0 = null; dragging = false;
+    };
+    slip.addEventListener("touchend", end);
+    slip.addEventListener("touchcancel", end);
+    // A shared link such as ...#p12 opens that person's card.
+    const m = /^#p(\d+)$/.exec(location.hash);
+    if (m && P[+m[1]]) {
+      try { history.replaceState({ p: +m[1] }, "", location.hash); } catch (e) { /* history can be unavailable */ }
+      openSlip(+m[1], null, true);
+    }
+  }
 
   /* ---------- Mayflower ---------- */
   function renderMayflower() {
@@ -403,12 +590,13 @@
     $("#mfList").innerHTML = MAYFLOWER_PATH.map((id, i) => {
       const next = MAYFLOWER_PATH[i + 1];
       const head = i === 0 ? '<div class="pair">' + who(25110) + who(25111) + "</div>" : who(id);
-      let join = "";
+      let join = "", cls = i ? "p-" + lv[i - 1] : "";
       if (next) {
-        const L = LINKS[next], l = lvlOf(L.g);
-        join = '<div class="join j-' + l + '"><span class="wire"></span><div class="why"><span class="lvl"><span class="badge b-' + l + '">' + icon(LVL[l][1]) + "</span>" + LVL[l][0] + '</span><details class="more-why"><summary>Why</summary><p>' + esc(L.t) + "</p>" + L.s.map((k) => srcBtn(k)).join("") + "</details></div></div>";
+        const L = LINKS[next], l = lv[i];
+        cls += " l-" + l;
+        join = '<details class="link"><summary><span class="badge b-' + l + '">' + icon(LVL[l][1]) + "</span>" + LVL[l][0] + chev + '</summary><div class="link-body"><p>' + esc(L.t) + "</p>" + L.s.map((k) => srcBtn(k)).join("") + "</div></details>";
       }
-      return '<li><span class="rung-no" aria-label="Generation ' + (i + 1) + '">' + (i + 1) + "</span>" + head + join + "</li>";
+      return '<li class="' + cls.trim() + '"><span class="rung-no" aria-label="Generation ' + (i + 1) + '">' + (i + 1) + "</span>" + head + join + "</li>";
     }).join("");
     $("#mfList").addEventListener("click", (e) => { const b = e.target.closest("[data-p]"); if (b) openSlip(+b.dataset.p, b); });
     const steps = [
@@ -419,7 +607,7 @@
       ["Get the 1923 application", "Sons of the American Revolution, member 37669. It covers Nathaniel down to Sarah Delia.", [["audit7", "The 1923 bulletin"]]],
       ["Apply", "Do this when every link has a document.", [["mayflowerjoin", "How to join"]]]
     ];
-    $("#mfSteps").innerHTML = steps.map((s) => "<li><b>" + s[0] + "</b><p>" + s[1] + "</p>" + s[2].map((l) => srcBtn(l[0], l[1])).join("") + "</li>").join("");
+    $("#mfSteps").innerHTML = steps.map((s, i) => '<details class="step"' + (i ? "" : " open") + '><summary><span class="n">' + (i + 1) + "</span><span>" + esc(s[0]) + "</span>" + chev + '</summary><div class="step-body"><p>' + esc(s[1]) + "</p>" + s[2].map((l) => srcBtn(l[0], l[1])).join("") + "</div></details>").join("");
     $("#mfAlso").innerHTML =
       '<article><span class="ico">' + icon("shop") + "</span><div><b>Richard Warren Sears</b><p>He co-founded Sears, Roebuck. He is a distant cousin, not an ancestor.</p>" + srcBtn("founder", "His chart") + srcBtn("founderbio", "His life") + "</div></article>" +
       '<article><span class="ico">' + icon("ship") + "</span><div><b>Edward and Gilbert Winslow</b><p>They sailed on the Mayflower. Their brother Kenelm is in this tree. So they are relatives, not ancestors.</p>" + srcBtn("audit25", "Winslow family") + "</div></article>";
@@ -441,18 +629,42 @@
         know: ["Jerome and Prakseda Majors raised three children near Baltimore.", "Prakseda's maiden name was Duis. Her obituary gave it.", "Her sister was Irene Bennett.", "Jerome and Prakseda are buried at St. Stanislaus Cemetery."],
         seek: ["The parents of Jerome and Prakseda.", "Where Prakseda was born. The family remembers Poland."] }
     ];
-    $("#famGrid").innerHTML = fam.map((f) => "<article><h3>" + f.h + '</h3><ol class="route" aria-label="Places this family lived, oldest first">' +
-      f.route.map((r) => '<li><span class="stop' + (/\?$/.test(r) ? " maybe" : "") + '">' + icon("pin") + r + "</span></li>").join("") + "</ol>" +
-      '<ul class="facts-list know">' + f.know.map((k) => "<li>" + icon("check") + "<span>" + esc(k) + "</span></li>").join("") + "</ul>" +
-      '<div class="seek"><b>Still looking for</b><ul class="facts-list">' + f.seek.map((k) => "<li>" + icon("search") + "<span>" + esc(k) + "</span></li>").join("") + "</ul></div>" +
-      '<button type="button" class="btn" data-root="' + f.root + '">' + icon("tree") + "Open this branch</button></article>").join("");
-    $("#famGrid").addEventListener("click", (e) => {
+    const grid = $("#famGrid"), tabs = $("#famTabs");
+    grid.innerHTML = fam.map((f) => {
+      const mine = ids.filter((i) => inBranch(i, f.root));
+      const gens = Math.max.apply(null, mine.map(gen)) - 1;
+      return '<article><div class="fam-head"><div><h3>' + f.h + '</h3><p class="count">' + mine.length + ' people, <span class="nb">' + gens + " generation" + (gens === 1 ? "" : "s") + '</span></p></div><div class="glyph">' + famGlyph(f.root) + '</div></div><ol class="route" aria-label="Places this family lived, oldest first">' +
+        f.route.map((r) => '<li><span class="stop' + (/\?$/.test(r) ? " maybe" : "") + '">' + icon("pin") + r + "</span></li>").join("") + "</ol>" +
+        '<ul class="facts-list know">' + f.know.map((k) => "<li>" + icon("check") + "<span>" + esc(k) + "</span></li>").join("") + "</ul>" +
+        '<div class="seek"><b>Still looking for</b><ul class="facts-list">' + f.seek.map((k) => "<li>" + icon("search") + "<span>" + esc(k) + "</span></li>").join("") + "</ul></div>" +
+        '<button type="button" class="btn" data-root="' + f.root + '">' + icon("tree") + "Open this branch</button></article>";
+    }).join("");
+    grid.addEventListener("click", (e) => {
       const b = e.target.closest("[data-root]");
       if (!b) return;
-      depth = 99;
+      depth = narrow.matches ? 5 : 99;
       setFocus(+b.dataset.root);
-      $("#tree").scrollIntoView({ behavior: "smooth" });
+      $("#tree").scrollIntoView({ behavior: glide() });
     });
+    // On a phone the four cards sit side by side and the buttons above them say which one is showing.
+    tabs.innerHTML = fam.map((f, i) => '<button type="button" data-i="' + i + '" aria-pressed="' + (i === 0) + '">' + f.h.replace(" and Sears", "").replace(" and Duis", "") + "</button>").join("");
+    const cards = $$("article", grid);
+    tabs.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-i]");
+      if (b) grid.scrollTo({ left: cards[+b.dataset.i].offsetLeft - cards[0].offsetLeft, behavior: glide() });
+    });
+    let tick = false;
+    grid.addEventListener("scroll", () => {
+      if (tick) return;
+      tick = true;
+      requestAnimationFrame(() => {
+        tick = false;
+        const x = grid.scrollLeft + cards[0].offsetLeft + grid.clientWidth * 0.4;
+        let on = 0;
+        cards.forEach((c, i) => { if (c.offsetLeft <= x) on = i; });
+        $$("button", tabs).forEach((b, i) => b.setAttribute("aria-pressed", String(i === on)));
+      });
+    }, { passive: true });
   }
 
   /* ---------- timeline of lives ---------- */
@@ -467,21 +679,24 @@
       const e = p.e || Math.min(2026, Math.max.apply(null, evs.concat([p.b + 28])));
       return { i: i, b: b, e: e, noB: !p.b, noE: !p.e };
     }).sort((a, b) => a.b - b.b);
-    const padL = 10, padR = 10, top = 40, RH = 36, BH = 20;
+    // Rows are taller on touch screens so each life is easy to hit with a thumb.
+    const padL = 10, padR = 10, top = 40, RH = coarse.matches ? 42 : 36, BH = 20;
     const x = (y) => padL + ((y - Y0) / (Y1 - Y0)) * (W - padL - padR);
     const H = top + rows.length * RH + 30;
     let g = "";
+    [[1600, 1700], [1800, 1900], [2000, Y1]].forEach((c) => { g += '<rect class="cent" x="' + f2(x(c[0])) + '" y="26" width="' + f2(x(c[1]) - x(c[0])) + '" height="' + (H - 50) + '"/>'; });
     for (let c = 1600; c <= 2000; c += 100) g += '<line class="grid" x1="' + f2(x(c)) + '" y1="26" x2="' + f2(x(c)) + '" y2="' + (H - 24) + '"/><text class="gl" x="' + f2(x(c)) + '" y="18" text-anchor="middle">' + c + "</text>";
     g += '<line class="mark" x1="' + f2(x(1620)) + '" y1="26" x2="' + f2(x(1620)) + '" y2="' + (H - 24) + '"/><text class="marklabel" x="' + f2(x(1620) + 5) + '" y="' + (H - 8) + '">1620 Mayflower</text>';
     let bars = "";
     rows.forEach((r, k) => {
-      const p = P[r.i], y = top + k * RH, x0 = x(r.b), x1 = Math.max(x(r.e), x0 + 10);
+      const p = P[r.i], y = top + k * RH + (RH - 36) / 2, x0 = x(r.b), x1 = Math.max(x(r.e), x0 + 10);
       const opts = [p.n, p.n.replace(/^Captain /, "").split(" ")[0] + " " + surname(p.n), surname(p.n)];
       const right = W - padR - x1 - 10 - (r.noE ? 14 : 0), left = x0 - padL - 10 - (r.noB ? 14 : 0);
       const side = right >= left ? "r" : "l", room = Math.max(right, left);
       const label = opts.find((t) => t.length * 7.4 <= room) || surname(p.n);
       const tx = side === "r" ? x1 + 8 + (r.noE ? 14 : 0) : x0 - 8 - (r.noB ? 14 : 0);
       bars += '<g class="bar" data-p="' + r.i + '" tabindex="0" role="button" aria-label="' + esc(p.n + ", " + years(p, true)) + '">' +
+        '<rect class="hit" x="0" y="' + f2(top + k * RH - 8) + '" width="' + W + '" height="' + RH + '"/>' +
         '<rect class="life t-' + p.c + '" x="' + f2(x0) + '" y="' + y + '" width="' + f2(x1 - x0) + '" height="' + BH + '" rx="10"/>' +
         (r.noB ? '<text class="unk" x="' + f2(x0 - 5) + '" y="' + (y + 15) + '" text-anchor="end">?</text>' : "") +
         (r.noE ? '<text class="unk" x="' + f2(x1 + 5) + '" y="' + (y + 15) + '">?</text>' : "") +
@@ -491,7 +706,7 @@
     });
     box.innerHTML = rows.length ? '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Timeline of lives from 1540 to today">' + g + bars + "</svg>" : "<p>No dates for this group yet.</p>";
     const noDates = ids.filter((i) => !P[i].living && !P[i].b && !P[i].e && pick(i)).length;
-    $("#livesNote").innerHTML = '<span class="pill-demo">?</span>means a date is not known yet.' + (noDates ? " " + noDates + (noDates === 1 ? " person has" : " people have") + " no dates at all and are not shown." : "");
+    $("#livesNote").innerHTML = '<span class="pill-demo">?</span>means a date is not known yet.' + (noDates ? " " + noDates + (noDates === 1 ? " person has" : " people have") + " no dates at all and " + (noDates === 1 ? "is" : "are") + " not shown." : "");
     $$("#timeChips button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === timeMode)));
   }
   function initLives() {
@@ -501,8 +716,6 @@
     const act = (e) => { const b = e.target.closest("[data-p]"); if (b) { openSlip(+b.dataset.p, b); return true; } return false; };
     $("#lives").addEventListener("click", act);
     $("#lives").addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && act(e)) e.preventDefault(); });
-    let timer;
-    window.addEventListener("resize", () => { clearTimeout(timer); timer = setTimeout(renderLives, 150); });
     renderLives();
   }
 
@@ -525,8 +738,18 @@
   function initSources() {
     const dated = ids.filter((i) => P[i].bx || P[i].ex).length;
     const kindIcon = { Found: "star", Solved: "check", Fixed: "wrench", Check: "q", Private: "lock", Added: "plus" };
-    $("#auditList").innerHTML = AUDIT.map((a) => '<li><span class="kind k-' + a.k + '">' + icon(kindIcon[a.k] || "check") + a.k + "</span><b>" + esc(a.t.replace("27 people", dated + " people")) + "</b><p>" + esc(a.d) + '</p><button type="button" data-p="' + a.p + '">' + esc(P[a.p].n) + "</button></li>").join("");
-    $("#auditList").addEventListener("click", (e) => { const b = e.target.closest("[data-p]"); if (b) openSlip(+b.dataset.p, b); });
+    const list = $("#auditList"), more = $("#auditMore");
+    list.innerHTML = AUDIT.map((a) => '<li><span class="kind k-' + a.k + '">' + icon(kindIcon[a.k] || "check") + a.k + "</span><b>" + esc(a.t.replace("27 people", dated + " people")) + "</b><p>" + esc(a.d) + '</p><button type="button" data-p="' + a.p + '">' + esc(P[a.p].n) + "</button></li>").join("");
+    list.addEventListener("click", (e) => { const b = e.target.closest("[data-p]"); if (b) openSlip(+b.dataset.p, b); });
+    // Only the first few changes show at first. The rest are one tap away.
+    const label = (open) => { $("span", more).textContent = open ? "Show fewer" : "Show all " + AUDIT.length + " changes"; more.setAttribute("aria-expanded", String(open)); };
+    label(false);
+    more.addEventListener("click", () => {
+      const open = !list.classList.contains("all");
+      list.classList.toggle("all", open);
+      label(open);
+      if (!open) $(".sub-h").scrollIntoView({ behavior: glide(), block: "start" });
+    });
     $("#srcChips").addEventListener("click", (e) => { const b = e.target.closest("[data-q]"); if (b) { srcFilter = b.dataset.q; renderSources(); } });
     $("#auditDate").textContent = AUDIT_DATE;
     renderSources();
@@ -542,18 +765,31 @@
         entries.forEach((en) => { if (en.isIntersecting) links.forEach((a) => a.setAttribute("aria-current", String(a.getAttribute("href") === "#" + en.target.id))); });
       }, { rootMargin: "-45% 0px -50% 0px" });
       ["tree", "mayflower", "families", "timeline", "sources"].forEach((id) => io.observe(document.getElementById(id)));
+      io.observe($(".hero"));
     }
+    const root = document.documentElement;
+    const onScroll = () => root.classList.toggle("scrolled", window.scrollY > 6);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
     const btn = $("#bigText");
-    const set = (on) => { document.documentElement.classList.toggle("big", on); btn.setAttribute("aria-pressed", String(on)); };
+    const set = (on) => { root.classList.toggle("big", on); btn.setAttribute("aria-pressed", String(on)); };
     let saved = false;
     try { saved = localStorage.getItem("bigText") === "1"; } catch (e) { /* storage can be unavailable */ }
     set(saved);
     if (saved) redrawCharts();
     btn.addEventListener("click", () => {
-      const on = !document.documentElement.classList.contains("big");
+      const on = !root.classList.contains("big");
       set(on);
       try { localStorage.setItem("bigText", on ? "1" : "0"); } catch (e) { /* storage can be unavailable */ }
       redrawCharts();
+    });
+    // Turning the phone or resizing the window redraws the charts at the new width.
+    let timer, lastW = window.innerWidth;
+    window.addEventListener("resize", () => {
+      if (window.innerWidth === lastW) return;
+      lastW = window.innerWidth;
+      clearTimeout(timer);
+      timer = setTimeout(() => { drawFan(); renderLives(); if (narrow.matches) renderTree(true); if (!sheet.matches) root.classList.remove("locked"); }, 160);
     });
   }
 
@@ -565,4 +801,5 @@
   initLives();
   initSources();
   initChrome();
+  initSlip();
 })();

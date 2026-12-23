@@ -42,11 +42,25 @@ node build.mjs
 
 The build stops with a clear message if the data has a mistake, such as a missing source, a child born before a parent, or a living person with a date.
 
-The share image and the PNG icons are drawn from the built page. Redraw them when the tree or the favicon changes. This step needs Python, Playwright and Chrome.
+The share image, the PNG icons and the home-screen icons are drawn from the built page. Redraw them when the tree or the favicon changes. This step needs Python, Playwright and Chrome.
 
 ```
 python3 scripts/make-images.py
 ```
+
+## On a phone
+
+The page is built for one thumb.
+
+* The fan chart comes first. Names inside it are drawn large enough to read, so fewer fit on a small screen.
+* The family tree turns into an outline below 700 pixels wide. Parents hang under each person, so the page only scrolls down.
+* A person's card slides up from the bottom. Pull it down, tap outside it, or press the phone's back button to close it.
+* Every card has its own address, such as `#p12`. The share button on a card sends that address.
+* The four families sit in one row that swipes sideways.
+* Long lists start short. A button opens the rest.
+* `manifest.webmanifest` lets a phone add the site to its home screen with the family icon.
+
+One rule runs through the whole design. Anything you can tap is a raised tile with a darker bottom edge. Anything that only tells you something is flat.
 
 ## Privacy
 
@@ -57,7 +71,7 @@ python3 scripts/make-images.py
 
 ## Reading comfort
 
-Several family members have dyslexia, so the page follows common dyslexia style guidance. It uses the Lexend typeface, large text, short lines, dark ink on a soft cream background, no italics and no all-caps. Icons sit beside every label and most detail is tucked behind a tap. The "A A" button in the top bar makes all text larger.
+Several family members have dyslexia, so the page follows common dyslexia style guidance. It uses the Lexend typeface, large text, short lines, dark ink on a soft cream background, no italics and no all-caps. Icons sit beside every label and most detail is tucked behind a tap. Buttons are at least 40 pixels tall. The "A A" button in the top bar makes all text larger, including the labels inside the charts. The page honors the reduced motion setting.
 
 ## Credits
 

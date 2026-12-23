@@ -57,7 +57,7 @@ const html = read("./src/index.template.html")
   .replaceAll("__SITE_URL__", SITE_URL)
   .replaceAll("__DESCRIPTION__", DESCRIPTION)
   .replace("__FAVICON_DATA__", () => faviconData)
-  .replace("__FAVICON_INLINE__", () => favicon.replace("<svg ", '<svg aria-hidden="true" '))
+  .replaceAll("__FAVICON_INLINE__", () => favicon.replace("<svg ", '<svg aria-hidden="true" '))
   .replace("__SHIP__", () => ship.replace(' role="img" aria-label="A sailing ship"', ""))
   .replace("/*__FONTS__*/", () => fontCss)
   .replace("/*__CSS__*/", () => read("./src/styles.css"))
@@ -68,4 +68,21 @@ mkdirSync(new URL("./docs/", import.meta.url), { recursive: true });
 writeFileSync(new URL("./docs/index.html", import.meta.url), html);
 copyFileSync(new URL("./src/art/favicon.svg", import.meta.url), new URL("./docs/favicon.svg", import.meta.url));
 writeFileSync(new URL("./docs/.nojekyll", import.meta.url), "");
+// Lets a phone add the site to its home screen with the family icon and no browser bars.
+const manifest = {
+  name: "Bohnsack & Lewis Family Tree",
+  short_name: "B & L Tree",
+  description: DESCRIPTION,
+  start_url: "./",
+  scope: "./",
+  display: "standalone",
+  background_color: "#fbf6ea",
+  theme_color: "#fbf6ea",
+  icons: [
+    { src: "icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+    { src: "icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+    { src: "icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" }
+  ]
+};
+writeFileSync(new URL("./docs/manifest.webmanifest", import.meta.url), JSON.stringify(manifest, null, 2) + "\n");
 console.log(`Built docs/index.html: ${(html.length / 1024).toFixed(0)} KB, ${Object.keys(P).length} people, ${Object.keys(S).length} sources. Site address: ${SITE_URL}`);
