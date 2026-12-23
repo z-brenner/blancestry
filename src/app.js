@@ -1,0 +1,554 @@
+(function () {
+  "use strict";
+
+  /* ---------- helpers ---------- */
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const ids = Object.keys(P).map(Number).sort((a, b) => a - b);
+  const gen = (id) => Math.floor(Math.log2(id));
+  const maxGen = Math.max.apply(null, ids.map(gen));
+  const esc = (x) => String(x == null ? "" : x).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const ord = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th");
+  const parents = (id) => [id * 2, id * 2 + 1].filter((i) => P[i]);
+  const inBranch = (id, root) => { while (id > root) id = Math.floor(id / 2); return id === root; };
+  const icon = (n) => '<svg aria-hidden="true"><use href="#i-' + n + '"/></svg>';
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  const f2 = (n) => n.toFixed(2);
+
+  const TIER = {
+    family: ["Family knows", "The family told us.", "heart"],
+    record: ["Found in records", "A record backs it up.", "page"],
+    lead: ["Still checking", "A clue that needs proof.", "search"]
+  };
+  // Source status: [quality group, short label]
+  const ST = {
+    N: ["good", "New find. Checked."],
+    R: ["good", "Checked. It matches."],
+    L: ["ok", "Link works. Page not re-read."],
+    W: ["blocked", "Needs a sign-in. Not re-read."],
+    U: ["blocked", "Could not be opened."],
+    D: ["dead", "Broken link."]
+  };
+  const QUAL = { good: ["Checked", "check"], ok: ["Link works", "minus"], blocked: ["Could not be read", "lock"], dead: ["Broken", "x"] };
+  const LVL = { strong: ["Strong", "check"], needs: ["Needs a document", "need"], missing: ["Missing", "q"] };
+  const lvlOf = (g) => (g === "society" || g === "record" ? "strong" : g === "gap" ? "missing" : "needs");
+  const onPath = new Set(MAYFLOWER_PATH.concat([25111]));
+
+  function years(p, words) {
+    if (p.living) return "Living";
+    const c = p.approx ? "about " : "";
+    if (p.b && p.e) return (words ? c : p.approx ? "c. " : "") + p.b + (words ? " to " : "\u2013") + p.e;
+    if (p.b) return "born " + c + p.b;
+    if (p.e) return "died " + c + p.e;
+    return "No dates yet";
+  }
+  function rel(id) {
+    const g = gen(id);
+    if (g === 0) return "This tree starts with Sabrina.";
+    const f = id % 2 === 1;
+    const side = inBranch(id, 2) ? "on her dad's side" : "on her mom's side";
+    if (g === 1) return "Sabrina's " + (f ? "mom" : "dad");
+    const base = f ? "grandmother" : "grandfather";
+    if (g === 2) return "Sabrina's " + base + ", " + side;
+    if (g === 3) return "Sabrina's great-" + base + ", " + side;
+    return "Sabrina's " + ord(g - 2) + " great-" + base + ", " + side;
+  }
+  function colName(g) {
+    if (g === 0) return "Sabrina";
+    if (g === 1) return "Parents";
+    if (g === 2) return "Grandparents";
+    if (g === 3) return "Great-grandparents";
+    return ord(g - 2) + " great-grandparents";
+  }
+  function surname(n) { return n.replace(/ the elder$/, "").split(" ").pop(); }
+  function countAnc(id) { return parents(id).reduce((a, c) => a + 1 + countAnc(c), 0); }
+  function srcBtn(k, label) {
+    return '<a class="srcbtn" href="' + esc(S[k].u) + '" target="_blank" rel="noopener noreferrer">' + icon("out") + esc(label || S[k].t) + "</a>";
+  }
+  // Split a description into one sentence per line. Initials such as "P." do not end a sentence.
+  function sentences(text) {
+    const out = [];
+    let cur = [];
+    text.split(" ").forEach((w) => {
+      cur.push(w);
+      if (/[.!?]$/.test(w) && !/^[A-Z]\.$/.test(w) && !/^(St|Mr|Mrs|Jr|Sr|Dr|c)\.$/.test(w)) { out.push(cur.join(" ")); cur = []; }
+    });
+    if (cur.length) out.push(cur.join(" "));
+    return out;
+  }
+
+  /* ---------- state ---------- */
+  let focus = 1, depth = 3, zoom = 1, selected = null, opener = null;
+
+  /* ---------- hero ---------- */
+  function renderHero() {
+    const first = Math.min.apply(null, ids.filter((i) => P[i].b).map((i) => P[i].b));
+    $("#heroStats").innerHTML = [
+      [ids.length, "people", "people"],
+      [maxGen + 1, "generations", "tree"],
+      [first, "earliest birth", "time"]
+    ].map((s) => "<li>" + icon(s[2]) + "<div><b>" + s[0] + "</b><span>" + s[1] + "</span></div></li>").join("");
+    const by = { family: 0, record: 0, lead: 0 };
+    ids.forEach((i) => by[P[i].c]++);
+    $("#tierKey").innerHTML = Object.keys(TIER).map((k) => '<li><span class="sw t-' + k + '">' + icon(TIER[k][2]) + "</span><div><b>" + TIER[k][0] + "</b><span>" + TIER[k][1] + " " + by[k] + " people.</span></div></li>").join("") +
+      '<li><span class="sw t-gold">' + icon("ship") + "</span><div><b>Gold line</b><span>The Mayflower line.</span></div></li>";
+  }
+
+  /* ---------- fan ---------- */
+  const FAN = { cx: 500, cy: 522, r0: 42, r1: 494 };
+  FAN.step = (FAN.r1 - FAN.r0) / maxGen;
+  const polar = (r, a) => { const t = (a * Math.PI) / 180; return [FAN.cx + r * Math.cos(t), FAN.cy + r * Math.sin(t)]; };
+
+  function fanAngles() {
+    const w = {};
+    const weight = (id) => (w[id] != null ? w[id] : (w[id] = parents(id).length ? parents(id).reduce((a, c) => a + weight(c), 0) : 1));
+    const A = {};
+    (function place(id, a0, a1) {
+      A[id] = [a0, a1];
+      const k = parents(id);
+      if (!k.length) return;
+      const tot = k.reduce((a, c) => a + weight(c), 0);
+      let a = a0;
+      k.forEach((c) => { const span = ((a1 - a0) * weight(c)) / tot; place(c, a, a + span); a += span; });
+    })(1, 180, 360);
+    return A;
+  }
+
+  function fanSvg() {
+    const A = fanAngles();
+    let secs = "", labels = "", defs = "";
+    ids.forEach((id) => {
+      if (id === 1) return;
+      const p = P[id], g = gen(id), a0 = A[id][0], a1 = A[id][1];
+      const r0 = FAN.r0 + (g - 1) * FAN.step, r1 = r0 + FAN.step, rm = (r0 + r1) / 2;
+      const o0 = polar(r1, a0), o1 = polar(r1, a1), i1 = polar(r0, a1), i0 = polar(r0, a0);
+      const big = a1 - a0 > 180 ? 1 : 0;
+      secs += '<path class="sec t-' + p.c + '" data-p="' + id + '" d="M' + f2(o0[0]) + " " + f2(o0[1]) + "A" + f2(r1) + " " + f2(r1) + " 0 " + big + " 1 " + f2(o1[0]) + " " + f2(o1[1]) + "L" + f2(i1[0]) + " " + f2(i1[1]) + "A" + f2(r0) + " " + f2(r0) + " 0 " + big + " 0 " + f2(i0[0]) + " " + f2(i0[1]) + 'Z"><title>' + esc(p.n + ", " + years(p, true)) + "</title></path>";
+      const arc = (rm * (a1 - a0) * Math.PI) / 180;
+      const first = p.n.replace(/^Captain /, "").split(" ")[0];
+      const opts = [p.n, first + " " + surname(p.n), g <= 1 ? first : surname(p.n)];
+      // People on the gold line keep their label in the left half so the line never crosses it.
+      const threaded = MAYFLOWER_PATH.indexOf(id) > -1;
+      const room = threaded ? arc * 0.5 - 14 : arc - 14;
+      const label = opts.find((t) => t.length * 6.8 <= room);
+      if (label) {
+        const m0 = polar(rm, a0), m1 = polar(rm, a1);
+        defs += '<path id="fl' + id + '" d="M' + f2(m0[0]) + " " + f2(m0[1]) + "A" + f2(rm) + " " + f2(rm) + " 0 " + big + " 1 " + f2(m1[0]) + " " + f2(m1[1]) + '"/>';
+        labels += '<text class="t-' + p.c + '" dy="4"><textPath href="#fl' + id + '" startOffset="' + (threaded ? 25 : 50) + '%" text-anchor="middle">' + esc(label) + "</textPath></text>";
+      }
+    });
+    const pts = MAYFLOWER_PATH.slice().reverse().map((id) => {
+      if (id === 1) return [FAN.cx, FAN.cy - FAN.r0 + 8];
+      const g = gen(id), rm = FAN.r0 + (g - 0.5) * FAN.step;
+      return polar(rm, (A[id][0] + A[id][1]) / 2);
+    });
+    const d = "M" + pts.map((q) => f2(q[0]) + " " + f2(q[1])).join("L");
+    const thread = '<path class="thread-case" d="' + d + '"/><path class="thread" d="' + d + '"/>';
+    const knots = pts.slice(1).map((q) => '<circle class="knot" cx="' + f2(q[0]) + '" cy="' + f2(q[1]) + '" r="4"/>').join("");
+    const top = polar(FAN.r1 + 20, (A[25110][0] + A[25110][1]) / 2);
+    const endLabel = '<use class="endicon" href="#i-ship" x="' + f2(top[0] - 92) + '" y="' + f2(top[1] - 19) + '" width="24" height="24"/><text class="endlabel" x="' + f2(top[0] - 62) + '" y="' + f2(top[1]) + '">Mayflower, 1620</text>';
+    const centre = '<circle class="sec t-family" data-p="1" cx="' + FAN.cx + '" cy="' + FAN.cy + '" r="' + (FAN.r0 - 1) + '"><title>Sabrina Bohnsack</title></circle><text class="t-family" x="' + FAN.cx + '" y="' + (FAN.cy - 10) + '" text-anchor="middle">Sabrina</text>';
+    return '<svg viewBox="0 -40 1000 590" role="img" aria-label="Fan chart of ' + ids.length + " ancestors in " + (maxGen + 1) + ' generations. A gold line runs from Sabrina back to William Brewster of the Mayflower."><defs>' + defs + "</defs>" + secs + labels + centre + thread + knots + endLabel + "</svg>";
+  }
+
+  function renderFan() {
+    $("#fan").innerHTML = fanSvg();
+    // Crop the drawing to what is actually there, so the chart fills its column.
+    const svg = $("#fan svg");
+    if (svg.getBBox) {
+      const bb = svg.getBBox(), pad = 10;
+      if (bb.width > 0) svg.setAttribute("viewBox", f2(bb.x - pad) + " " + f2(bb.y - pad) + " " + f2(bb.width + pad * 2) + " " + f2(bb.height + pad * 2));
+    }
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      $$("#fan .thread, #fan .thread-case").forEach((t) => {
+        if (!t.getTotalLength) return;
+        const len = t.getTotalLength();
+        t.style.strokeDasharray = len;
+        t.style.strokeDashoffset = len;
+        t.getBoundingClientRect();
+        t.style.transition = "stroke-dashoffset 2.2s ease-out .3s";
+        t.style.strokeDashoffset = "0";
+      });
+    }
+    const readout = $("#fanReadout"), idle = readout.textContent;
+    $("#fan").addEventListener("pointerover", (e) => {
+      const s = e.target.closest("[data-p]");
+      if (!s) return;
+      const id = +s.dataset.p, p = P[id];
+      readout.textContent = p.n + ". " + cap(years(p, true)) + ".";
+    });
+    $("#fan").addEventListener("pointerleave", () => { readout.textContent = idle; });
+    $("#fan").addEventListener("click", (e) => { const s = e.target.closest("[data-p]"); if (s) openSlip(+s.dataset.p); });
+  }
+
+  /* ---------- tree ---------- */
+  const T = { nw: 218, nh: 68, lw: 270, gap: 84, padx: 18, top: 46, chars: 20 };
+  // On a phone the cards are narrower, so the next generation always peeks in from the right.
+  function sizeTree() {
+    const small = window.innerWidth < 600;
+    T.nw = small ? 176 : 218; T.lw = small ? 204 : 270; T.chars = small ? 15 : 20; T.padx = small ? 12 : 18;
+  }
+
+  function wrap(name) {
+    const words = name.split(" "), lines = [""];
+    words.forEach((w) => {
+      const i = lines.length - 1;
+      if ((lines[i] + " " + w).trim().length > T.chars && lines[i]) lines.push(w);
+      else lines[i] = (lines[i] + " " + w).trim();
+    });
+    if (lines.length > 2) { lines[1] = lines.slice(1).join(" "); lines.length = 2; }
+    if (lines[1] && lines[1].length > T.chars + 1) lines[1] = lines[1].slice(0, T.chars) + "\u2026";
+    return lines;
+  }
+
+  function renderTree(keepScroll) {
+    sizeTree();
+    const view = $("#treeView");
+    const nodes = {};
+    let leaf = 0;
+    (function layout(id, l) {
+      const kids = l < depth ? parents(id) : [];
+      const hidden = l >= depth ? countAnc(id) : 0;
+      let y;
+      // A person sits level with the first parent shown, so every row starts at the left and reads straight across.
+      if (kids.length) { const ys = kids.map((k) => layout(k, l + 1)); y = ys[0]; }
+      else y = leaf++ * T.gap + T.top + T.nh / 2 + 6;
+      nodes[id] = { x: T.padx + l * T.lw, y: y, l: l, kids: kids, hidden: hidden };
+      return y;
+    })(focus, 0);
+    const maxL = Math.max.apply(null, Object.keys(nodes).map((k) => nodes[k].l));
+    const width = T.padx * 2 + maxL * T.lw + T.nw + 60;
+    const height = Math.max(190, leaf * T.gap + T.top + 14);
+    let heads = "", links = "", gold = "", cards = "";
+    for (let l = 0; l <= maxL; l++) heads += '<text class="colhead" x="' + (T.padx + l * T.lw) + '" y="26">' + esc(colName(gen(focus) + l)) + "</text>";
+    Object.keys(nodes).forEach((k) => {
+      const id = +k, n = nodes[k], p = P[id];
+      n.kids.forEach((c) => {
+        const t = nodes[c], x1 = n.x + T.nw, x2 = t.x, mid = (x1 + x2) / 2;
+        const d = "M" + x1 + " " + n.y + "H" + mid + "V" + t.y + "H" + x2;
+        if (onPath.has(id) && onPath.has(c)) gold += '<path class="lnk gold-case" d="' + d + '"/><path class="lnk gold" d="' + d + '"/>';
+        else links += '<path class="lnk' + (P[c].c === "lead" ? " dash" : "") + '" d="' + d + '"/>';
+      });
+      const lines = wrap(p.n), y0 = n.y - (lines.length > 1 ? 14 : 5);
+      cards += '<g class="node t-' + p.c + (id === selected ? " on" : "") + '" data-p="' + id + '" tabindex="0" role="button" aria-label="' + esc(p.n + ", " + years(p, true) + ", " + TIER[p.c][0]) + '">' +
+        '<rect class="box" x="' + n.x + '" y="' + (n.y - T.nh / 2) + '" width="' + T.nw + '" height="' + T.nh + '" rx="14"/>' +
+        lines.map((s, j) => '<text class="nm" x="' + (n.x + 14) + '" y="' + (y0 + j * 19) + '">' + esc(s) + "</text>").join("") +
+        '<text class="yr" x="' + (n.x + 14) + '" y="' + (n.y + T.nh / 2 - 10) + '">' + esc(years(p)) + "</text>" +
+        '<use class="ic" href="#i-' + TIER[p.c][2] + '" x="' + (n.x + T.nw - 32) + '" y="' + (n.y + T.nh / 2 - 30) + '" width="22" height="22"/></g>';
+      if (n.hidden) {
+        const label = "+" + n.hidden, w = 24 + label.length * 9;
+        cards += '<g class="more" data-more="' + id + '" tabindex="0" role="button" aria-label="Open ' + n.hidden + " older ancestors of " + esc(p.n) + '">' +
+          '<rect x="' + (n.x + T.nw + 8) + '" y="' + (n.y - 14) + '" width="' + w + '" height="28" rx="14"/>' +
+          '<text x="' + (n.x + T.nw + 8 + w / 2) + '" y="' + (n.y + 5) + '" text-anchor="middle">' + label + "</text></g>";
+      }
+    });
+    view.innerHTML = '<svg width="' + width * zoom + '" height="' + height * zoom + '" viewBox="0 0 ' + width + " " + height + '" aria-label="Family tree. Younger generations are on the left.">' + heads + links + gold + cards + "</svg>";
+    if (!keepScroll) {
+      const target = nodes[selected];
+      view.scrollTop = target ? Math.max(0, target.y * zoom - view.clientHeight / 2) : 0;
+      view.scrollLeft = target ? Math.max(0, target.x * zoom - 40) : 0;
+    }
+    renderCrumbs();
+    $$("#branchChips button").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.root === focus)));
+    $$("[data-depth]").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.depth === depth)));
+  }
+
+  function renderCrumbs() {
+    const chain = [];
+    for (let i = focus; i >= 1; i = Math.floor(i / 2)) chain.unshift(i);
+    $("#crumbs").innerHTML = chain.length < 2 ? "" : chain.map((i, k) => (k === chain.length - 1
+      ? '<span class="here">' + esc(P[i].n) + "</span>"
+      : '<button type="button" data-focus="' + i + '">' + esc(P[i].n) + '</button><span class="sep" aria-hidden="true">\u203a</span>')).join("");
+  }
+
+  function setFocus(id) { focus = id; selected = null; renderTree(); }
+
+  function showInTree(id) {
+    focus = id >> Math.min(gen(id), 3);
+    if (depth < 3) depth = 3;
+    selected = id;
+    renderTree();
+    closeSlip(true);
+    $("#tree").scrollIntoView({ behavior: "smooth", block: "start" });
+    const node = $('#treeView [data-p="' + id + '"]');
+    if (node) node.focus({ preventScroll: true });
+  }
+
+  function initTree() {
+    const roots = [[1, "Everyone"], [4, "Bohnsack"], [5, "Goldsmith"], [6, "Lewis and Sears"], [7, "Majors"]];
+    $("#branchChips").innerHTML = roots.map((r) => '<button type="button" data-root="' + r[0] + '">' + r[1] + "</button>").join("");
+    $("#branchChips").addEventListener("click", (e) => { const b = e.target.closest("[data-root]"); if (b) setFocus(+b.dataset.root); });
+    $$("[data-depth]").forEach((b) => b.addEventListener("click", () => { depth = +b.dataset.depth; renderTree(); }));
+    $("#zoomIn").addEventListener("click", () => { zoom = Math.min(1.5, zoom + 0.15); renderTree(true); });
+    $("#zoomOut").addEventListener("click", () => { zoom = Math.max(0.45, zoom - 0.15); renderTree(true); });
+    $("#crumbs").addEventListener("click", (e) => { const b = e.target.closest("[data-focus]"); if (b) setFocus(+b.dataset.focus); });
+    const view = $("#treeView");
+    const act = (e) => {
+      const m = e.target.closest("[data-more]");
+      if (m) { setFocus(+m.dataset.more); const f = $('#treeView [data-p="' + focus + '"]'); if (f) f.focus({ preventScroll: true }); return true; }
+      const n = e.target.closest("[data-p]");
+      if (n) { openSlip(+n.dataset.p, n); return true; }
+      return false;
+    };
+    view.addEventListener("click", act);
+    view.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && act(e)) e.preventDefault(); });
+
+    const input = $("#search"), list = $("#results");
+    const run = () => {
+      const q = input.value.trim().toLowerCase();
+      if (!q) { list.hidden = true; return; }
+      const hit = ids.filter((i) => [P[i].n, P[i].aka || "", P[i].living ? "" : years(P[i]), P[i].p || ""].join(" ").toLowerCase().includes(q)).slice(0, 12);
+      list.innerHTML = hit.length ? hit.map((i) => '<li><button type="button" data-p="' + i + '">' + esc(P[i].n) + "<small>" + esc(cap(years(P[i], true))) + "</small></button></li>").join("") : '<li class="none">No one matches. Try a shorter name.</li>';
+      list.hidden = false;
+    };
+    input.addEventListener("input", run);
+    input.addEventListener("focus", run);
+    list.addEventListener("click", (e) => { const b = e.target.closest("[data-p]"); if (b) { list.hidden = true; openSlip(+b.dataset.p, input); } });
+    document.addEventListener("click", (e) => { if (!e.target.closest(".search")) list.hidden = true; });
+    renderTree();
+  }
+
+  /* ---------- person card ---------- */
+  const slip = $("#slip"), scrim = $("#scrim");
+  const Y0 = 1540, Y1 = 2030;
+
+  function lifebar(p) {
+    if (p.living || (!p.b && !p.e)) return "";
+    const x = (y) => 12 + ((y - Y0) / (Y1 - Y0)) * 376;
+    const b = p.b || p.e, e = p.e || p.b;
+    let ticks = "";
+    for (let c = 1600; c <= 2000; c += 100) ticks += '<line class="tick" x1="' + f2(x(c)) + '" y1="9" x2="' + f2(x(c)) + '" y2="23"/><text x="' + f2(x(c)) + '" y="40" text-anchor="middle">' + c + "</text>";
+    return '<svg class="lifebar" viewBox="0 0 400 46" role="img" aria-label="Where this life falls between 1540 and today"><line class="axis" x1="12" y1="16" x2="388" y2="16"/>' + ticks + '<line class="span t-' + p.c + '" x1="' + f2(x(b)) + '" y1="16" x2="' + f2(x(e)) + '" y2="16"/></svg>';
+  }
+
+  function openSlip(id, from) {
+    const p = P[id];
+    if (!p) return;
+    selected = id;
+    opener = from || document.activeElement;
+    const child = id > 1 ? Math.floor(id / 2) : null;
+    const fact = (ic, label, val) => '<li><span class="ico">' + icon(ic) + "</span><div><small>" + label + "</small><b>" + esc(val) + "</b></div></li>";
+    let facts = "";
+    if (p.living) facts = fact("heart", "Today", "Living. Dates are private.");
+    else {
+      facts += fact("star", "Born", p.bx ? cap(p.bx) : p.b ? (p.approx ? "About " : "") + p.b : "Not known yet");
+      facts += fact("cal", "Died", p.ex ? cap(p.ex) : p.e ? (p.approx && !p.b ? "About " : "") + p.e : "Not known yet");
+    }
+    if (p.p) facts += fact("pin", "Lived in", p.p);
+    const kin = [];
+    [[id * 2, "Father"], [id * 2 + 1, "Mother"]].forEach((x) => {
+      kin.push(P[x[0]] ? '<button type="button" data-go="' + x[0] + '"><small>' + x[1] + "</small><b>" + esc(P[x[0]].n) + "</b></button>" : '<div class="unknown"><small>' + x[1] + "</small><b>Not found yet</b></div>");
+    });
+    if (child) kin.push('<button type="button" class="child" data-go="' + child + '"><small>' + (id % 2 ? "Her" : "His") + " child in this tree</small><b>" + esc(P[child].n) + "</b></button>");
+    const moments = EVENTS.filter((e) => e[1] === id);
+    const ev = p.s.map((k) => '<li><a href="' + esc(S[k].u) + '" target="_blank" rel="noopener noreferrer">' + esc(S[k].t) + "</a>" + esc(S[k].n) + '<span class="st">' + esc(ST[S[k].st][1]) + "</span></li>").join("");
+    $("#slipBody").innerHTML =
+      '<div class="slip-top"><span class="tier t-' + p.c + '">' + icon(TIER[p.c][2]) + TIER[p.c][0] + '</span><button type="button" class="slip-close" id="slipClose">' + icon("x") + "Close</button></div>" +
+      "<h2>" + esc(p.n) + "</h2>" +
+      '<p class="rel">' + esc(rel(id)) + (p.aka ? ". Called " + esc(p.aka) + "." : "") + "</p>" +
+      lifebar(p) +
+      '<ul class="facts">' + facts + "</ul>" +
+      "<h3>What we know</h3><ul class=\"story\">" + sentences(p.d).map((s) => "<li>" + esc(s) + "</li>").join("") + "</ul>" +
+      (moments.length ? "<h3>Big moments</h3><ul class=\"moments\">" + moments.map((m) => "<li>" + icon("ring") + "<span><b>" + m[0] + ".</b> " + esc(m[2]) + ".</span></li>").join("") + "</ul>" : "") +
+      "<h3>Family</h3><div class=\"kin\">" + kin.join("") + "</div>" +
+      (p.s.length ? '<details class="ev"><summary>' + icon("book") + "Where this comes from (" + p.s.length + ")</summary><ul>" + ev + "</ul></details>" : "") +
+      '<div class="slip-actions"><button type="button" class="btn btn-main" id="slipTree">' + icon("tree") + "Show in tree</button>" + (onPath.has(id) ? '<button type="button" class="btn btn-gold" id="slipMf">' + icon("ship") + "Mayflower line</button>" : "") + "</div>";
+    slip.hidden = false;
+    scrim.hidden = false;
+    requestAnimationFrame(() => slip.classList.add("open"));
+    $("#slipBody").scrollTop = 0;
+    $("#slipBody").focus({ preventScroll: true });
+    $("#slipClose").addEventListener("click", () => closeSlip());
+    $("#slipTree").addEventListener("click", () => showInTree(id));
+    const mf = $("#slipMf");
+    if (mf) mf.addEventListener("click", () => { closeSlip(true); $("#mayflower").scrollIntoView({ behavior: "smooth" }); });
+    $$("[data-go]", slip).forEach((b) => b.addEventListener("click", () => openSlip(+b.dataset.go, opener)));
+    mark();
+  }
+
+  function closeSlip(silent) {
+    slip.classList.remove("open");
+    scrim.hidden = true;
+    setTimeout(() => { if (!slip.classList.contains("open")) slip.hidden = true; }, 240);
+    if (!silent && opener && document.contains(opener) && opener.focus) opener.focus({ preventScroll: true });
+  }
+
+  function mark() {
+    $$("#treeView .node").forEach((n) => n.classList.toggle("on", +n.dataset.p === selected));
+    $$("#fan .sec").forEach((n) => n.classList.toggle("on", +n.dataset.p === selected));
+  }
+
+  scrim.addEventListener("click", () => closeSlip());
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !slip.hidden) closeSlip(); });
+
+  /* ---------- Mayflower ---------- */
+  function renderMayflower() {
+    const lv = MAYFLOWER_PATH.slice(1).map((id) => lvlOf(LINKS[id].g));
+    const tally = { strong: 0, needs: 0, missing: 0 };
+    lv.forEach((l) => tally[l]++);
+    const words = { strong: "strong links", needs: "need a document", missing: "missing" };
+    $("#mfTiles").innerHTML = Object.keys(tally).map((k) => '<li><span class="badge b-' + k + '">' + icon(LVL[k][1]) + "</span><div><b>" + tally[k] + "</b><span>" + words[k] + "</span></div></li>").join("");
+    $("#mfMeter").innerHTML = lv.map((l) => '<i class="m-' + l + '"></i>').join("");
+    $("#mfMeter").setAttribute("aria-label", "The 14 links from William Brewster to Sabrina: " + tally.strong + " strong, " + tally.needs + " need a document, " + tally.missing + " missing.");
+    const who = (id) => '<button type="button" class="who" data-p="' + id + '"><b>' + esc(P[id].n) + "</b><span>" + esc(cap(years(P[id], true))) + "</span></button>";
+    $("#mfList").innerHTML = MAYFLOWER_PATH.map((id, i) => {
+      const next = MAYFLOWER_PATH[i + 1];
+      const head = i === 0 ? '<div class="pair">' + who(25110) + who(25111) + "</div>" : who(id);
+      let join = "";
+      if (next) {
+        const L = LINKS[next], l = lvlOf(L.g);
+        join = '<div class="join j-' + l + '"><span class="wire"></span><div class="why"><span class="lvl"><span class="badge b-' + l + '">' + icon(LVL[l][1]) + "</span>" + LVL[l][0] + '</span><details class="more-why"><summary>Why</summary><p>' + esc(L.t) + "</p>" + L.s.map((k) => srcBtn(k)).join("") + "</details></div></div>";
+      }
+      return '<li><span class="rung-no" aria-label="Generation ' + (i + 1) + '">' + (i + 1) + "</span>" + head + join + "</li>";
+    }).join("");
+    $("#mfList").addEventListener("click", (e) => { const b = e.target.closest("[data-p]"); if (b) openSlip(+b.dataset.p, b); });
+    const steps = [
+      ["Check Robert's Social Security record", "It often lists both parents. It is free on FamilySearch.", [["robertfs", "Robert's profile"]]],
+      ["Find Robert's birth record", "Prescott, Iowa. August 21, 1940. A certified copy costs 20 dollars.", [["iowafree", "Search Iowa births"], ["iowavital", "Order a copy"], ["iowachart", "Proof of relationship chart"], ["iowaform", "Order form"]]],
+      ["Order Albert Lewis's death certificate", "He died in Corning, Iowa, on April 26, 1931. It should name his parents.", [["iowavital", "Iowa vital records"]]],
+      ["Ask the Mayflower Society for file 70,307", "It costs 20 dollars. Ask about Mayflower Index number 30,031 for Silas Sears too.", [["previousapp", "Request form"], ["knowles", "The 2002 letter"], ["sears16", "Index number"]]],
+      ["Get the 1923 application", "Sons of the American Revolution, member 37669. It covers Nathaniel down to Sarah Delia.", [["audit7", "The 1923 bulletin"]]],
+      ["Apply", "Do this when every link has a document.", [["mayflowerjoin", "How to join"]]]
+    ];
+    $("#mfSteps").innerHTML = steps.map((s) => "<li><b>" + s[0] + "</b><p>" + s[1] + "</p>" + s[2].map((l) => srcBtn(l[0], l[1])).join("") + "</li>").join("");
+    $("#mfAlso").innerHTML =
+      '<article><span class="ico">' + icon("shop") + "</span><div><b>Richard Warren Sears</b><p>He co-founded Sears, Roebuck. He is a distant cousin, not an ancestor.</p>" + srcBtn("founder", "His chart") + srcBtn("founderbio", "His life") + "</div></article>" +
+      '<article><span class="ico">' + icon("ship") + "</span><div><b>Edward and Gilbert Winslow</b><p>They sailed on the Mayflower. Their brother Kenelm is in this tree. So they are relatives, not ancestors.</p>" + srcBtn("audit25", "Winslow family") + "</div></article>";
+  }
+
+  /* ---------- families ---------- */
+  function renderFamilies() {
+    const fam = [
+      { root: 4, h: "Bohnsack", route: ["Chicago", "Los Altos", "Morgan Hill", "Folsom"],
+        know: ["Thomas Bohnsack was a radio engineer from Chicago.", "He got his ham radio license at 18, in 1932.", "He married Lucille Abraham in 1935.", "Their son Richard met Nancy in a lunch line at Cal Poly."],
+        seek: ["The parents of Thomas and Lucille.", "Their 1935 marriage record from Cook County."] },
+      { root: 5, h: "Goldsmith", route: ["Alabama", "Texas", "Roswell", "Taft", "Galt"],
+        know: ["Gary and Ora Goldsmith were both born in Texas.", "Their son Curby was born in Taft, California, in 1914.", "Curby and Lillian ran a dairy farm in Galt.", "Nancy was the oldest of their five children."],
+        seek: ["Lillian's parents.", "Ora's father.", "Gary's mother."] },
+      { root: 6, h: "Lewis and Sears", route: ["Plymouth", "Cape Cod", "Rochester", "Vermont", "Illinois", "Iowa"],
+        know: ["This is the longest line in the tree.", "The Sears family lived on Cape Cod in the 1600s.", "Silas Sears moved to Vermont after the Revolution.", "His granddaughter Sarah Delia moved west to Iowa.", "Donald Lewis was born there in 1898. Robert was born in 1940."],
+        seek: ["A record that names Robert's father."] },
+      { root: 7, h: "Majors and Duis", route: ["Poland?", "Baltimore"],
+        know: ["Jerome and Prakseda Majors raised three children near Baltimore.", "Prakseda's maiden name was Duis. Her obituary gave it.", "Her sister was Irene Bennett.", "Jerome and Prakseda are buried at St. Stanislaus Cemetery."],
+        seek: ["The parents of Jerome and Prakseda.", "Where Prakseda was born. The family remembers Poland."] }
+    ];
+    $("#famGrid").innerHTML = fam.map((f) => "<article><h3>" + f.h + '</h3><ol class="route" aria-label="Places this family lived, oldest first">' +
+      f.route.map((r) => '<li><span class="stop' + (/\?$/.test(r) ? " maybe" : "") + '">' + icon("pin") + r + "</span></li>").join("") + "</ol>" +
+      '<ul class="facts-list know">' + f.know.map((k) => "<li>" + icon("check") + "<span>" + esc(k) + "</span></li>").join("") + "</ul>" +
+      '<div class="seek"><b>Still looking for</b><ul class="facts-list">' + f.seek.map((k) => "<li>" + icon("search") + "<span>" + esc(k) + "</span></li>").join("") + "</ul></div>" +
+      '<button type="button" class="btn" data-root="' + f.root + '">' + icon("tree") + "Open this branch</button></article>").join("");
+    $("#famGrid").addEventListener("click", (e) => {
+      const b = e.target.closest("[data-root]");
+      if (!b) return;
+      depth = 99;
+      setFocus(+b.dataset.root);
+      $("#tree").scrollIntoView({ behavior: "smooth" });
+    });
+  }
+
+  /* ---------- timeline of lives ---------- */
+  let timeMode = "mf";
+  function renderLives() {
+    const box = $("#lives");
+    const W = Math.max(300, Math.floor(box.clientWidth - 12));
+    const pick = (i) => (timeMode === "mf" ? onPath.has(i) : inBranch(i, +timeMode));
+    const rows = ids.filter((i) => !P[i].living && (P[i].b || P[i].e) && pick(i)).map((i) => {
+      const p = P[i];
+      return { i: i, b: p.b || p.e - 28, e: p.e || Math.min(p.b + 28, 2026), noB: !p.b, noE: !p.e };
+    }).sort((a, b) => a.b - b.b);
+    const padL = 10, padR = 10, top = 40, RH = 36, BH = 20;
+    const x = (y) => padL + ((y - Y0) / (Y1 - Y0)) * (W - padL - padR);
+    const H = top + rows.length * RH + 30;
+    let g = "";
+    for (let c = 1600; c <= 2000; c += 100) g += '<line class="grid" x1="' + f2(x(c)) + '" y1="26" x2="' + f2(x(c)) + '" y2="' + (H - 24) + '"/><text class="gl" x="' + f2(x(c)) + '" y="18" text-anchor="middle">' + c + "</text>";
+    g += '<line class="mark" x1="' + f2(x(1620)) + '" y1="26" x2="' + f2(x(1620)) + '" y2="' + (H - 24) + '"/><text class="marklabel" x="' + f2(x(1620) + 5) + '" y="' + (H - 8) + '">1620 Mayflower</text>';
+    let bars = "";
+    rows.forEach((r, k) => {
+      const p = P[r.i], y = top + k * RH, x0 = x(r.b), x1 = Math.max(x(r.e), x0 + 10);
+      const opts = [p.n, p.n.replace(/^Captain /, "").split(" ")[0] + " " + surname(p.n), surname(p.n)];
+      const right = W - padR - x1 - 10 - (r.noE ? 14 : 0), left = x0 - padL - 10 - (r.noB ? 14 : 0);
+      const side = right >= left ? "r" : "l", room = Math.max(right, left);
+      const label = opts.find((t) => t.length * 7.4 <= room) || surname(p.n);
+      const tx = side === "r" ? x1 + 8 + (r.noE ? 14 : 0) : x0 - 8 - (r.noB ? 14 : 0);
+      bars += '<g class="bar" data-p="' + r.i + '" tabindex="0" role="button" aria-label="' + esc(p.n + ", " + years(p, true)) + '">' +
+        '<rect class="life t-' + p.c + '" x="' + f2(x0) + '" y="' + y + '" width="' + f2(x1 - x0) + '" height="' + BH + '" rx="10"/>' +
+        (r.noB ? '<text class="unk" x="' + f2(x0 - 5) + '" y="' + (y + 15) + '" text-anchor="end">?</text>' : "") +
+        (r.noE ? '<text class="unk" x="' + f2(x1 + 5) + '" y="' + (y + 15) + '">?</text>' : "") +
+        '<text x="' + f2(tx) + '" y="' + (y + 15) + '" text-anchor="' + (side === "r" ? "start" : "end") + '">' + esc(label) + "</text>" +
+        EVENTS.filter((e) => e[1] === r.i).map((e) => { const ex = x(e[0]), ey = y + BH / 2; return '<path class="ev" d="M' + f2(ex) + " " + (ey - 8) + "l8 8-8 8-8-8z\"><title>" + esc(e[0] + ". " + e[2]) + "</title></path>"; }).join("") +
+        "</g>";
+    });
+    box.innerHTML = rows.length ? '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Timeline of lives from 1540 to today">' + g + bars + "</svg>" : "<p>No dates for this group yet.</p>";
+    const noDates = ids.filter((i) => !P[i].living && !P[i].b && !P[i].e && pick(i)).length;
+    $("#livesNote").innerHTML = '<span class="pill-demo">?</span>means a date is not known yet.' + (noDates ? " " + noDates + (noDates === 1 ? " person has" : " people have") + " no dates at all and are not shown." : "");
+    $$("#timeChips button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.mode === timeMode)));
+  }
+  function initLives() {
+    const modes = [["mf", "Mayflower line"], ["1", "Everyone"], ["4", "Bohnsack"], ["5", "Goldsmith"], ["6", "Lewis and Sears"], ["7", "Majors"]];
+    $("#timeChips").innerHTML = modes.map((m) => '<button type="button" data-mode="' + m[0] + '">' + m[1] + "</button>").join("");
+    $("#timeChips").addEventListener("click", (e) => { const b = e.target.closest("[data-mode]"); if (b) { timeMode = b.dataset.mode; renderLives(); } });
+    const act = (e) => { const b = e.target.closest("[data-p]"); if (b) { openSlip(+b.dataset.p, b); return true; } return false; };
+    $("#lives").addEventListener("click", act);
+    $("#lives").addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && act(e)) e.preventDefault(); });
+    let timer;
+    window.addEventListener("resize", () => { clearTimeout(timer); timer = setTimeout(renderLives, 150); });
+    renderLives();
+  }
+
+  /* ---------- sources ---------- */
+  let srcFilter = "all";
+  function renderSources() {
+    const keys = Object.keys(S), order = ["good", "ok", "blocked", "dead"];
+    const count = { good: 0, ok: 0, blocked: 0, dead: 0 };
+    keys.forEach((k) => count[ST[S[k].st][0]]++);
+    $("#auditSummary").textContent = keys.length + " sources. Every one was opened again on " + AUDIT_DATE + ".";
+    $("#srcBar").innerHTML = order.map((q) => '<i class="q-' + q + '" style="width:' + ((count[q] / keys.length) * 100).toFixed(2) + '%"></i>').join("");
+    $("#srcBar").setAttribute("aria-label", order.map((q) => count[q] + " " + QUAL[q][0].toLowerCase()).join(", "));
+    $("#srcKey").innerHTML = order.map((q) => '<li><i class="q-' + q + '"></i><b>' + count[q] + "</b>" + QUAL[q][0].toLowerCase() + "</li>").join("");
+    $("#srcSummary").textContent = "Show all " + keys.length + " sources";
+    $("#srcChips").innerHTML = '<button type="button" data-q="all">All</button>' + order.filter((q) => count[q]).map((q) => '<button type="button" data-q="' + q + '">' + QUAL[q][0] + " " + count[q] + "</button>").join("");
+    const shown = keys.filter((k) => srcFilter === "all" || ST[S[k].st][0] === srcFilter).sort((a, b) => order.indexOf(ST[S[a].st][0]) - order.indexOf(ST[S[b].st][0]) || S[a].t.localeCompare(S[b].t));
+    $("#srcList").innerHTML = shown.map((k) => { const q = ST[S[k].st][0]; return '<li><span class="dot q-' + q + '">' + icon(QUAL[q][1]) + '</span><div><a href="' + esc(S[k].u) + '" target="_blank" rel="noopener noreferrer">' + esc(S[k].t) + "</a><p>" + esc(S[k].n) + ' <span class="st">' + esc(ST[S[k].st][1]) + "</span></p></div></li>"; }).join("");
+    $$("#srcChips button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.q === srcFilter)));
+  }
+  function initSources() {
+    const dated = ids.filter((i) => P[i].bx || P[i].ex).length;
+    const kindIcon = { Found: "star", Solved: "check", Fixed: "wrench", Check: "q", Private: "lock", Added: "plus" };
+    $("#auditList").innerHTML = AUDIT.map((a) => '<li><span class="kind k-' + a.k + '">' + icon(kindIcon[a.k] || "check") + a.k + "</span><b>" + esc(a.t.replace("27 people", dated + " people")) + "</b><p>" + esc(a.d) + '</p><button type="button" data-p="' + a.p + '">' + esc(P[a.p].n) + "</button></li>").join("");
+    $("#auditList").addEventListener("click", (e) => { const b = e.target.closest("[data-p]"); if (b) openSlip(+b.dataset.p, b); });
+    $("#srcChips").addEventListener("click", (e) => { const b = e.target.closest("[data-q]"); if (b) { srcFilter = b.dataset.q; renderSources(); } });
+    $("#auditDate").textContent = AUDIT_DATE;
+    renderSources();
+  }
+
+  /* ---------- tabs and text size ---------- */
+  function initChrome() {
+    const links = $$(".tabs a");
+    if ("IntersectionObserver" in window) {
+      const io = new IntersectionObserver((entries) => {
+        entries.forEach((en) => { if (en.isIntersecting) links.forEach((a) => a.setAttribute("aria-current", String(a.getAttribute("href") === "#" + en.target.id))); });
+      }, { rootMargin: "-45% 0px -50% 0px" });
+      ["tree", "mayflower", "families", "timeline", "sources"].forEach((id) => io.observe(document.getElementById(id)));
+    }
+    const btn = $("#bigText");
+    const set = (on) => { document.documentElement.classList.toggle("big", on); btn.setAttribute("aria-pressed", String(on)); };
+    let saved = false;
+    try { saved = localStorage.getItem("bigText") === "1"; } catch (e) { /* storage can be unavailable */ }
+    set(saved);
+    btn.addEventListener("click", () => {
+      const on = !document.documentElement.classList.contains("big");
+      set(on);
+      try { localStorage.setItem("bigText", on ? "1" : "0"); } catch (e) { /* storage can be unavailable */ }
+      renderLives();
+    });
+  }
+
+  renderHero();
+  renderFan();
+  initTree();
+  renderMayflower();
+  renderFamilies();
+  initLives();
+  initSources();
+  initChrome();
+})();

@@ -1,0 +1,14 @@
+{
+  "name": "blancestry",
+  "version": "1.0.0",
+  "private": true,
+  "description": "The Bohnsack and Lewis family tree. A single static page.",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "images": "python3 scripts/make-images.py",
+    "preview": "npx wrangler dev",
+    "deploy": "node build.mjs && npx wrangler deploy"
+  },
+  "license": "MIT"
+}
