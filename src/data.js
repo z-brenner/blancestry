@@ -228,3 +228,35 @@ const AUDIT = [
   { k: "Private", t: "A street-level link and a birth year were removed.", d: "Living people are shown without dates.", p: 1 },
   { k: "Added", t: "Exact dates for 27 people.", d: "From obituaries, death records and cemetery lists.", p: 5 }
 ];
+
+/* The four grandparent families: the places they lived, oldest first, what is known, and what is still being looked for. */
+const FAMILIES = [
+  { root: 4, h: "Bohnsack", route: ["Chicago", "Los Altos", "Morgan Hill", "Folsom"],
+    know: ["Thomas Bohnsack was a radio engineer from Chicago.", "He got his ham radio license at 18, in 1932.", "He married Lucille Abraham in 1935.", "Their son Richard met Nancy in a lunch line at Cal Poly."],
+    seek: ["The parents of Thomas and Lucille.", "Their 1935 marriage record from Cook County."] },
+  { root: 5, h: "Goldsmith", route: ["Alabama", "Texas", "Roswell", "Taft", "Galt"],
+    know: ["Gary and Ora Goldsmith were both born in Texas.", "Their son Curby was born in Taft, California, in 1914.", "Curby and Lillian ran a dairy farm in Galt.", "Nancy was the oldest of their five children."],
+    seek: ["Lillian's parents.", "Ora's father.", "Gary's mother."] },
+  { root: 6, h: "Lewis and Sears", route: ["Plymouth", "Cape Cod", "Rochester", "Vermont", "Illinois", "Iowa"],
+    know: ["This is the longest line in the tree.", "The Sears family lived on Cape Cod in the 1600s.", "Silas Sears moved to Vermont after the Revolution.", "His granddaughter Sarah Delia moved west to Iowa.", "Donald Lewis was born there in 1898. Robert was born in 1940."],
+    seek: ["A record that names Robert's father."] },
+  { root: 7, h: "Majors and Duis", route: ["Poland?", "Baltimore"],
+    know: ["Jerome and Prakseda Majors raised three children near Baltimore.", "Prakseda's maiden name was Duis. Her obituary gave it.", "Her sister was Irene Bennett.", "Jerome and Prakseda are buried at St. Stanislaus Cemetery."],
+    seek: ["The parents of Jerome and Prakseda.", "Where Prakseda was born. The family remembers Poland."] }
+];
+
+/* What to do next to prove the Mayflower line. Each link is [source key, button label]. */
+const NEXT_STEPS = [
+  ["Check Robert's Social Security record", "It often lists both parents. It is free on FamilySearch.", [["robertfs", "Robert's profile"]]],
+  ["Find Robert's birth record", "Prescott, Iowa. August 21, 1940. A certified copy costs 20 dollars.", [["iowafree", "Search Iowa births"], ["iowavital", "Order a copy"], ["iowachart", "Proof of relationship chart"], ["iowaform", "Order form"]]],
+  ["Order Albert Lewis's death certificate", "He died in Corning, Iowa, on April 26, 1931. It should name his parents.", [["iowavital", "Iowa vital records"]]],
+  ["Ask the Mayflower Society for file 70,307", "It costs 20 dollars. Ask about Mayflower Index number 30,031 for Silas Sears too.", [["previousapp", "Request form"], ["knowles", "The 2002 letter"], ["sears16", "Index number"]]],
+  ["Get the 1923 application", "Sons of the American Revolution, member 37669. It covers Nathaniel down to Sarah Delia.", [["audit7", "The 1923 bulletin"]]],
+  ["Apply", "Do this when every link has a document.", [["mayflowerjoin", "How to join"]]]
+];
+
+/* Well-known relatives who are not direct ancestors. */
+const ALSO_RELATED = [
+  { icon: "shop", n: "Richard Warren Sears", d: "He co-founded Sears, Roebuck. He is a distant cousin, not an ancestor.", links: [["founder", "His chart"], ["founderbio", "His life"]] },
+  { icon: "ship", n: "Edward and Gilbert Winslow", d: "They sailed on the Mayflower. Their brother Kenelm is in this tree. So they are relatives, not ancestors.", links: [["audit25", "Winslow family"]] }
+];

@@ -14,14 +14,15 @@ const b64 = (p) => readFileSync(new URL(p, import.meta.url)).toString("base64");
 const fontCss = `@font-face{font-family:"Lexend";font-style:normal;font-weight:100 900;font-display:swap;src:url(data:font/woff2;base64,${b64("./src/fonts/lexend-latin-wght-normal.woff2")}) format("woff2")}`;
 
 const data = read("./src/data.js");
+const plain = read("./src/plain.js");
 const app = read("./src/app.js");
 const favicon = read("./src/art/favicon.svg").trim();
 const ship = read("./src/art/ship.svg").trim();
 
 // Integrity checks on the data before anything is written.
 const ctx = {};
-vm.runInNewContext(data + "\n;globalThis.__d={S,P,EVENTS,MAYFLOWER_PATH,LINKS,AUDIT};", ctx);
-const { S, P, EVENTS, MAYFLOWER_PATH, LINKS, AUDIT } = ctx.__d;
+vm.runInNewContext(data + "\n" + plain + "\n;globalThis.__d={S,P,EVENTS,MAYFLOWER_PATH,LINKS,AUDIT,FAMILIES,NEXT_STEPS,ALSO_RELATED,record:familyRecord(" + JSON.stringify(SITE_URL) + ")};", ctx);
+const { S, P, EVENTS, MAYFLOWER_PATH, LINKS, AUDIT, FAMILIES, NEXT_STEPS, ALSO_RELATED, record } = ctx.__d;
 const problems = [];
 const used = new Set();
 for (const [id, p] of Object.entries(P)) {
@@ -46,7 +47,13 @@ MAYFLOWER_PATH.forEach((id, i) => {
 });
 for (const e of EVENTS) if (!P[e[1]]) problems.push(`event refers to unknown person ${e[1]}`);
 for (const a of AUDIT) if (!P[a.p]) problems.push(`audit item refers to unknown person ${a.p}`);
-for (const m of app.matchAll(/srcBtn\("([a-z0-9]+)"|\["([a-z0-9]+)", "[^"]+"\]/gi)) { const k = m[1] || m[2]; if (S[k]) used.add(k); }
+for (const l of [...NEXT_STEPS.flatMap((x) => x[2]), ...ALSO_RELATED.flatMap((x) => x.links)]) { used.add(l[0]); if (!S[l[0]]) problems.push(`a link button cites missing source ${l[0]}`); }
+for (const f of FAMILIES) if (!P[f.root]) problems.push(`family ${f.h} starts with unknown person ${f.root}`);
+// The plain record must name everyone, and must not carry a year next to a living person.
+for (const [id, p] of Object.entries(P)) {
+  if (!record.includes(`**${id}. ${p.n}**`)) problems.push(`the plain record leaves out person ${id} (${p.n})`);
+  if (p.living && !record.includes(`**${id}. ${p.n}**\n\n- Who: `)) problems.push(`the plain record entry for ${p.n} is malformed`);
+}
 const unused = Object.keys(S).filter((k) => !used.has(k));
 if (unused.length) problems.push(`sources never cited: ${unused.join(", ")}`);
 if (!DESCRIPTION.includes(`${Object.keys(P).length} people`)) problems.push("the page description has the wrong number of people");
@@ -62,12 +69,62 @@ const html = read("./src/index.template.html")
   .replace("/*__FONTS__*/", () => fontCss)
   .replace("/*__CSS__*/", () => read("./src/styles.css"))
   .replace("/*__DATA__*/", () => data)
+  .replace("/*__PLAIN__*/", () => plain)
   .replace("/*__APP__*/", () => app);
 
 mkdirSync(new URL("./docs/", import.meta.url), { recursive: true });
 writeFileSync(new URL("./docs/index.html", import.meta.url), html);
 copyFileSync(new URL("./src/art/favicon.svg", import.meta.url), new URL("./docs/favicon.svg", import.meta.url));
 writeFileSync(new URL("./docs/.nojekyll", import.meta.url), "");
+
+// docs/family.html: the whole tree in plain words, with no script, for screen readers, printing and AI assistants.
+const escHtml = (x) => x.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const inline = (t) => escHtml(t)
+  .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
+  .replace(/\[([^\]]+)\]\(&lt;(.+?)&gt;\)/g, '<a href="$2" rel="noopener noreferrer">$1</a>');
+function toHtml(md) {
+  const out = [];
+  let list = null;
+  const close = () => { if (list) { out.push(`</${list}>`); list = null; } };
+  for (const line of md.split("\n")) {
+    const h = /^(#{1,3}) (.*)$/.exec(line), li = /^- (.*)$/.exec(line), ol = /^\d+\. (.*)$/.exec(line);
+    if (h) { close(); out.push(`<h${h[1].length}>${inline(h[2])}</h${h[1].length}>`); }
+    else if (li || ol) { const tag = li ? "ul" : "ol"; if (list !== tag) { close(); out.push(`<${tag}>`); list = tag; } out.push(`<li>${inline((li || ol)[1])}</li>`); }
+    else if (!line.trim()) close();
+    else { close(); out.push(`<p>${inline(line)}</p>`); }
+  }
+  close();
+  return out.join("\n");
+}
+const familyHtml = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bohnsack &amp; Lewis Family Tree: the plain record</title>
+<meta name="description" content="The whole Bohnsack and Lewis family tree in plain words: every person, the Mayflower line and every source.">
+<meta name="robots" content="noindex,noarchive">
+<meta name="color-scheme" content="light">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link rel="canonical" href="${SITE_URL}family.html">
+<style>
+body{margin:0 auto;max-width:44em;padding:24px 18px 60px;background:#fbf6ea;color:#13283e;font:18px/1.7 Verdana,"Trebuchet MS",Arial,sans-serif;letter-spacing:.01em;word-spacing:.06em;overflow-wrap:break-word}
+h1,h2,h3{line-height:1.25;color:#1d3f66}
+h1{font-size:1.7rem}h2{font-size:1.4rem;margin-top:2.2em;border-top:2px solid #e2d8c0;padding-top:1em}h3{font-size:1.15rem;margin-top:1.8em}
+ul,ol{padding-left:1.3em}li{margin:.35em 0}
+a{color:#13283e;text-decoration-thickness:2px;text-underline-offset:3px;text-decoration-color:#3f86bf}
+.back{display:inline-block;font-weight:bold;padding:10px 16px;border:2px solid #1d3f66;border-radius:999px;text-decoration:none}
+</style>
+</head>
+<body>
+<p><a class="back" href="./">See the family tree charts</a></p>
+<main>
+${toHtml(record)}
+</main>
+</body>
+</html>
+`;
+writeFileSync(new URL("./docs/family.html", import.meta.url), familyHtml);
 // Lets a phone add the site to its home screen with the family icon and no browser bars.
 const manifest = {
   name: "Bohnsack & Lewis Family Tree",
@@ -85,4 +142,4 @@ const manifest = {
   ]
 };
 writeFileSync(new URL("./docs/manifest.webmanifest", import.meta.url), JSON.stringify(manifest, null, 2) + "\n");
-console.log(`Built docs/index.html: ${(html.length / 1024).toFixed(0)} KB, ${Object.keys(P).length} people, ${Object.keys(S).length} sources. Site address: ${SITE_URL}`);
+console.log(`Built docs/index.html: ${(html.length / 1024).toFixed(0)} KB, ${Object.keys(P).length} people, ${Object.keys(S).length} sources. Plain record: ${(familyHtml.length / 1024).toFixed(0)} KB. Site address: ${SITE_URL}`);

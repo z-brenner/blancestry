@@ -599,36 +599,13 @@
       return '<li class="' + cls.trim() + '"><span class="rung-no" aria-label="Generation ' + (i + 1) + '">' + (i + 1) + "</span>" + head + join + "</li>";
     }).join("");
     $("#mfList").addEventListener("click", (e) => { const b = e.target.closest("[data-p]"); if (b) openSlip(+b.dataset.p, b); });
-    const steps = [
-      ["Check Robert's Social Security record", "It often lists both parents. It is free on FamilySearch.", [["robertfs", "Robert's profile"]]],
-      ["Find Robert's birth record", "Prescott, Iowa. August 21, 1940. A certified copy costs 20 dollars.", [["iowafree", "Search Iowa births"], ["iowavital", "Order a copy"], ["iowachart", "Proof of relationship chart"], ["iowaform", "Order form"]]],
-      ["Order Albert Lewis's death certificate", "He died in Corning, Iowa, on April 26, 1931. It should name his parents.", [["iowavital", "Iowa vital records"]]],
-      ["Ask the Mayflower Society for file 70,307", "It costs 20 dollars. Ask about Mayflower Index number 30,031 for Silas Sears too.", [["previousapp", "Request form"], ["knowles", "The 2002 letter"], ["sears16", "Index number"]]],
-      ["Get the 1923 application", "Sons of the American Revolution, member 37669. It covers Nathaniel down to Sarah Delia.", [["audit7", "The 1923 bulletin"]]],
-      ["Apply", "Do this when every link has a document.", [["mayflowerjoin", "How to join"]]]
-    ];
-    $("#mfSteps").innerHTML = steps.map((s, i) => '<details class="step"' + (i ? "" : " open") + '><summary><span class="n">' + (i + 1) + "</span><span>" + esc(s[0]) + "</span>" + chev + '</summary><div class="step-body"><p>' + esc(s[1]) + "</p>" + s[2].map((l) => srcBtn(l[0], l[1])).join("") + "</div></details>").join("");
-    $("#mfAlso").innerHTML =
-      '<article><span class="ico">' + icon("shop") + "</span><div><b>Richard Warren Sears</b><p>He co-founded Sears, Roebuck. He is a distant cousin, not an ancestor.</p>" + srcBtn("founder", "His chart") + srcBtn("founderbio", "His life") + "</div></article>" +
-      '<article><span class="ico">' + icon("ship") + "</span><div><b>Edward and Gilbert Winslow</b><p>They sailed on the Mayflower. Their brother Kenelm is in this tree. So they are relatives, not ancestors.</p>" + srcBtn("audit25", "Winslow family") + "</div></article>";
+    $("#mfSteps").innerHTML = NEXT_STEPS.map((s, i) => '<details class="step"' + (i ? "" : " open") + '><summary><span class="n">' + (i + 1) + "</span><span>" + esc(s[0]) + "</span>" + chev + '</summary><div class="step-body"><p>' + esc(s[1]) + "</p>" + s[2].map((l) => srcBtn(l[0], l[1])).join("") + "</div></details>").join("");
+    $("#mfAlso").innerHTML = ALSO_RELATED.map((r) => '<article><span class="ico">' + icon(r.icon) + "</span><div><b>" + esc(r.n) + "</b><p>" + esc(r.d) + "</p>" + r.links.map((l) => srcBtn(l[0], l[1])).join("") + "</div></article>").join("");
   }
 
   /* ---------- families ---------- */
   function renderFamilies() {
-    const fam = [
-      { root: 4, h: "Bohnsack", route: ["Chicago", "Los Altos", "Morgan Hill", "Folsom"],
-        know: ["Thomas Bohnsack was a radio engineer from Chicago.", "He got his ham radio license at 18, in 1932.", "He married Lucille Abraham in 1935.", "Their son Richard met Nancy in a lunch line at Cal Poly."],
-        seek: ["The parents of Thomas and Lucille.", "Their 1935 marriage record from Cook County."] },
-      { root: 5, h: "Goldsmith", route: ["Alabama", "Texas", "Roswell", "Taft", "Galt"],
-        know: ["Gary and Ora Goldsmith were both born in Texas.", "Their son Curby was born in Taft, California, in 1914.", "Curby and Lillian ran a dairy farm in Galt.", "Nancy was the oldest of their five children."],
-        seek: ["Lillian's parents.", "Ora's father.", "Gary's mother."] },
-      { root: 6, h: "Lewis and Sears", route: ["Plymouth", "Cape Cod", "Rochester", "Vermont", "Illinois", "Iowa"],
-        know: ["This is the longest line in the tree.", "The Sears family lived on Cape Cod in the 1600s.", "Silas Sears moved to Vermont after the Revolution.", "His granddaughter Sarah Delia moved west to Iowa.", "Donald Lewis was born there in 1898. Robert was born in 1940."],
-        seek: ["A record that names Robert's father."] },
-      { root: 7, h: "Majors and Duis", route: ["Poland?", "Baltimore"],
-        know: ["Jerome and Prakseda Majors raised three children near Baltimore.", "Prakseda's maiden name was Duis. Her obituary gave it.", "Her sister was Irene Bennett.", "Jerome and Prakseda are buried at St. Stanislaus Cemetery."],
-        seek: ["The parents of Jerome and Prakseda.", "Where Prakseda was born. The family remembers Poland."] }
-    ];
+    const fam = FAMILIES;
     const grid = $("#famGrid"), tabs = $("#famTabs");
     grid.innerHTML = fam.map((f) => {
       const mine = ids.filter((i) => inBranch(i, f.root));
@@ -755,6 +732,58 @@
     renderSources();
   }
 
+  /* ---------- ask an AI ---------- */
+  // The question people paste into an AI. It carries only the address of the plain page, never a name.
+  const RECORD_URL = SITE_URL + "family.html";
+  const RULES = "Use only what it says. If it does not say something, tell me it is not known yet. Tell me when a fact is still being checked. Use short, simple sentences.\n\nStart with three interesting things about the family. Then ask me what I would like to know.";
+  const ASK = "Please read this page about my family:\n" + RECORD_URL + "\n\nIt is our family tree, written out in plain words. " + RULES;
+
+  // Copying happens inside the tap itself, so it still works when the tap also opens another app.
+  function copyText(text) {
+    let ok = false;
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px";
+    document.body.appendChild(ta);
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+    ta.remove();
+    if (ok) return Promise.resolve();
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text);
+    return Promise.reject(new Error("no clipboard"));
+  }
+
+  function initAsk() {
+    const help = $("#askHelp"), more = $("#askMore"), pre = $("#askText");
+    pre.textContent = ASK;
+    const say = (msg, good) => { help.textContent = msg; help.classList.toggle("ok", !!good); };
+    const failed = () => { more.open = true; say("Could not copy. Press and hold the question below to copy it."); };
+    const flash = (btn) => {
+      const use = $("use", btn), was = use.getAttribute("href");
+      use.setAttribute("href", "#i-check");
+      setTimeout(() => use.setAttribute("href", was), 1800);
+    };
+    // ChatGPT and Claude accept a question in the link. Gemini does not, so there the paste does the work.
+    const open = { ChatGPT: "https://chatgpt.com/?q=", Claude: "https://claude.ai/new?q=" };
+    $$(".ask .ai").forEach((a) => {
+      const name = a.dataset.ai;
+      if (open[name]) a.href = open[name] + encodeURIComponent(ASK);
+      a.addEventListener("click", () => {
+        copyText(ASK).then(() => say("Copied. In " + name + ", paste the question and send it.", true), failed);
+      });
+    });
+    $("#askCopy").addEventListener("click", (e) => {
+      copyText(ASK).then(() => { flash(e.currentTarget); say("Copied. Paste it into your AI and send it.", true); }, failed);
+    });
+    const full = $("#askFull");
+    full.addEventListener("click", () => {
+      const text = "Here is my family tree, written out in plain words. " + RULES + "\n\n-----\n\n" + familyRecord(SITE_URL, true);
+      copyText(text).then(() => { flash(full); say("Copied the whole record. Paste it into your AI and send it.", true); }, failed);
+    });
+  }
+
   /* ---------- tabs and text size ---------- */
   function redrawCharts() { drawFan(); renderTree(true); renderLives(); }
 
@@ -800,6 +829,7 @@
   renderFamilies();
   initLives();
   initSources();
+  initAsk();
   initChrome();
   initSlip();
 })();
