@@ -243,13 +243,35 @@ const FAMILIES = [
   { root: 5, h: "Goldsmith", route: ["Alabama", "Texas", "Roswell", "Taft", "Galt"],
     know: ["Gary and Ora Goldsmith were both born in Texas.", "Their son Curby was born in Taft, California, in 1914.", "Curby and Lillian ran a dairy farm in Galt.", "Nancy was the oldest of their five children."],
     seek: ["Lillian's parents.", "Ora's father.", "Gary's mother."] },
-  { root: 6, h: "Lewis and Sears", route: ["Plymouth", "Cape Cod", "Rochester", "Vermont", "Illinois", "Iowa"],
+  { root: 6, h: "Lewis and Sears", sea: "The Mayflower, 1620", route: ["Plymouth", "Cape Cod", "Rochester", "Vermont", "Illinois", "Iowa"],
     know: ["This is the longest line in the tree.", "The Sears family lived on Cape Cod in the 1600s.", "Silas Sears moved to Vermont after the Revolution.", "His granddaughter Sarah Delia moved west to Iowa.", "Donald Lewis was born there in 1898. Robert was born in 1940."],
     seek: ["A record that names Robert's father."] },
   { root: 7, h: "Majors and Duis", route: ["Poland?", "Baltimore"],
     know: ["Jerome and Prakseda Majors raised three children near Baltimore.", "Prakseda's maiden name was Duis. Her obituary gave it.", "Her sister was Irene Bennett.", "Jerome and Prakseda are buried at St. Stanislaus Cemetery."],
     seek: ["The parents of Jerome and Prakseda.", "Where Prakseda was born. The family remembers Poland."] }
 ];
+
+/* Where each stop on a family's route sits on the map: [longitude, latitude], to two decimals.
+   A state name stands for the town the records point to in that state. A stop with "off" lies outside the map. */
+const PLACES = {
+  "Chicago": { at: [-87.63, 41.88] },
+  "Los Altos": { at: [-122.11, 37.39] },
+  "Morgan Hill": { at: [-121.65, 37.13] },
+  "Folsom": { at: [-121.18, 38.68] },
+  "Alabama": { at: [-86.8, 32.8] },
+  "Texas": { at: [-98.68, 30.75] },
+  "Roswell": { at: [-104.52, 33.39] },
+  "Taft": { at: [-119.46, 35.14] },
+  "Galt": { at: [-121.3, 38.25] },
+  "Plymouth": { at: [-70.67, 41.96] },
+  "Cape Cod": { at: [-70.08, 41.69] },
+  "Rochester": { at: [-70.82, 41.73] },
+  "Vermont": { at: [-72.62, 44.56] },
+  "Illinois": { at: [-89.94, 41.67] },
+  "Iowa": { at: [-94.61, 41.02] },
+  "Baltimore": { at: [-76.61, 39.29] },
+  "Poland?": { off: "east" }
+};
 
 /* What to do next to prove the Mayflower line. Each link is [source key, button label]. */
 const NEXT_STEPS = [

@@ -100,11 +100,7 @@
   /* ---------- hero ---------- */
   function renderHero() {
     const first = Math.min.apply(null, ids.filter((i) => P[i].b).map((i) => P[i].b));
-    $("#heroStats").innerHTML = [
-      [total, "people", "people"],
-      [maxGen + 1, "generations", "tree"],
-      [first, "earliest birth", "time"]
-    ].map((s) => "<li>" + icon(s[2]) + "<div><b>" + s[0] + "</b><span>" + s[1] + "</span></div></li>").join("");
+    $("#heroFacts").textContent = "It follows " + total + " people across " + (maxGen + 1) + " generations, back to a birth in " + first + ".";
     const by = { family: 0, record: 0, lead: 0 };
     ids.forEach((i) => by[P[i].c]++);
     SIBS.forEach((x) => by[x.c]++);
@@ -169,6 +165,18 @@
         labels += '<text class="t-' + p.c + '" dy="' + f2(fs * 0.35) + '"><textPath href="#fl' + id + '" startOffset="' + (threaded ? 25 : 50) + '%" text-anchor="middle">' + esc(label) + "</textPath></text>";
       }
     });
+    // A ruler under the fan: about when each ring of people was born.
+    // It needs room to the side, so it is left off narrow screens, where it would shrink the fan.
+    let ruler = "", lastYr = 0;
+    const rf = fs * 0.82, every = Math.ceil((4 * 0.62 * rf + 6) / FAN.step);
+    for (let g = 2; g <= maxGen && window.innerWidth > 980; g++) {
+      const ys = ids.filter((i) => gen(i) === g && P[i].b).map((i) => P[i].b).sort((a, b) => a - b);
+      if (!ys.length || (g - 2) % every) continue;
+      const x = FAN.cx + FAN.r0 + (g - 0.5) * FAN.step, yr = Math.round(ys[Math.floor(ys.length / 2)] / 10) * 10;
+      if (yr === lastYr) continue;
+      lastYr = yr;
+      ruler += '<line class="tick" x1="' + f2(x) + '" y1="' + (FAN.cy + 3) + '" x2="' + f2(x) + '" y2="' + (FAN.cy + 8) + '"/><text class="yr" x="' + f2(x) + '" y="' + f2(FAN.cy + 10 + rf) + '" text-anchor="middle" style="font-size:' + f2(rf) + 'px">' + yr + "</text>";
+    }
     const pts = MAYFLOWER_PATH.slice().reverse().map((id) => {
       if (id === 1) return [FAN.cx, FAN.cy - FAN.r0 + 8];
       const g = gen(id), rm = FAN.r0 + (g - 0.5) * FAN.step;
@@ -185,7 +193,7 @@
     const fits = Math.max.apply(null, mid.map((t) => t.length)) * fs * 0.6 < FAN.r0 * 2 - 10;
     const centre = '<circle class="sec t-family" data-p="1" cx="' + FAN.cx + '" cy="' + FAN.cy + '" r="' + (FAN.r0 - 1) + '"><title>' + esc(rootNames) + "</title></circle>" +
       (fits ? mid.map((t, i) => '<text class="t-family" x="' + FAN.cx + '" y="' + f2(FAN.cy - (mid.length > 1 ? fs * 0.3 : 10) + i * fs * 1.2) + '" text-anchor="middle">' + esc(t) + "</text>").join("") : "");
-    return '<svg viewBox="0 -40 1000 590" role="img" aria-label="Fan chart of ' + total + " people in " + (maxGen + 1) + " generations. A gold line runs from " + esc(rootNames) + ' back to William Brewster of the Mayflower."><defs>' + defs + '<linearGradient id="ringFade" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1000" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".16" stop-color="#fff"/><stop offset=".84" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="ringMask" maskUnits="userSpaceOnUse" x="0" y="-40" width="1000" height="590"><rect x="0" y="-40" width="1000" height="590" fill="url(#ringFade)"/></mask></defs><g mask="url(#ringMask)">' + rings + '</g><g class="body">' + secs + labels + centre + thread + knots + "</g>" + endLabel + "</svg>";
+    return '<svg viewBox="0 -40 1000 590" role="img" aria-label="Fan chart of ' + total + " people in " + (maxGen + 1) + " generations. A gold line runs from " + esc(rootNames) + ' back to William Brewster of the Mayflower."><defs>' + defs + '<linearGradient id="ringFade" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1000" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".16" stop-color="#fff"/><stop offset=".84" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="ringMask" maskUnits="userSpaceOnUse" x="0" y="-40" width="1000" height="590"><rect x="0" y="-40" width="1000" height="590" fill="url(#ringFade)"/></mask></defs><g mask="url(#ringMask)">' + rings + '</g><g class="body">' + secs + labels + ruler + centre + thread + knots + "</g>" + endLabel + "</svg>";
   }
 
   // A small picture of one family: one column of dots per generation, oldest on the left,
@@ -640,7 +648,7 @@
     grid.innerHTML = fam.map((f) => {
       const mine = ids.filter((i) => inBranch(i, f.root));
       const gens = Math.max.apply(null, mine.map(gen)) - 1;
-      return '<article><div class="fam-head"><div><h3>' + f.h + '</h3><p class="count">' + mine.length + ' people, <span class="nb">' + gens + " generation" + (gens === 1 ? "" : "s") + '</span></p></div><div class="glyph">' + famGlyph(f.root) + '</div></div><ol class="route" aria-label="Places this family lived, oldest first">' +
+      return '<article style="--c:' + FAM_COLOR[fam.indexOf(f)] + '"><div class="fam-head"><div><h3><i></i>' + f.h + '</h3><p class="count">' + mine.length + ' people, <span class="nb">' + gens + " generation" + (gens === 1 ? "" : "s") + '</span></p></div><div class="glyph">' + famGlyph(f.root) + '</div></div><ol class="route" aria-label="Places this family lived, oldest first">' +
         f.route.map((r) => '<li><span class="stop' + (/\?$/.test(r) ? " maybe" : "") + '">' + icon("pin") + r + "</span></li>").join("") + "</ol>" +
         '<ul class="facts-list know">' + f.know.map((k) => "<li>" + icon("check") + "<span>" + esc(k) + "</span></li>").join("") + "</ul>" +
         '<div class="seek"><b>Still looking for</b><ul class="facts-list">' + f.seek.map((k) => "<li>" + icon("search") + "<span>" + esc(k) + "</span></li>").join("") + "</ul></div>" +
@@ -653,25 +661,171 @@
       setFocus(+b.dataset.root);
       $("#tree").scrollIntoView({ behavior: glide() });
     });
-    // On a phone the four cards sit side by side and the buttons above them say which one is showing.
-    tabs.innerHTML = fam.map((f, i) => '<button type="button" data-i="' + i + '" aria-pressed="' + (i === 0) + '">' + f.h.replace(" and Sears", "").replace(" and Duis", "") + "</button>").join("");
+    // The buttons above the map pick a family. On a phone they also slide the row of cards.
+    const short = (h) => h.replace(" and Sears", "").replace(" and Duis", "");
+    tabs.innerHTML = '<button type="button" data-i="-1" aria-pressed="true">All four</button>' +
+      fam.map((f, i) => '<button type="button" data-i="' + i + '" aria-pressed="false"><i style="background:' + FAM_COLOR[i] + '"></i>' + short(f.h) + "</button>").join("");
     const cards = $$("article", grid);
-    tabs.addEventListener("click", (e) => {
-      const b = e.target.closest("[data-i]");
-      if (b) grid.scrollTo({ left: cards[+b.dataset.i].offsetLeft - cards[0].offsetLeft, behavior: glide() });
-    });
-    let tick = false;
+    const slides = () => grid.scrollWidth > grid.clientWidth + 4;
+    const pick = (i, fromSwipe) => {
+      $$("button", tabs).forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.i === i)));
+      cards.forEach((c, k) => c.classList.toggle("on", k === i));
+      selectFamily(i);
+      if (i >= 0 && !fromSwipe && slides()) grid.scrollTo({ left: cards[i].offsetLeft - cards[0].offsetLeft, behavior: glide() });
+    };
+    tabs.addEventListener("click", (e) => { const b = e.target.closest("[data-i]"); if (b) pick(+b.dataset.i); });
+    $("#mapSvg").addEventListener("click", (e) => { const r = e.target.closest("[data-fam]"); if (r && +r.dataset.fam !== mapSel) pick(+r.dataset.fam); });
+    // Swiping the cards by hand moves the map too. Scrolling caused by a button press does not.
+    let tick = false, byHand = false;
+    grid.addEventListener("touchstart", () => { byHand = true; }, { passive: true });
     grid.addEventListener("scroll", () => {
-      if (tick) return;
+      if (tick || !byHand) return;
       tick = true;
       requestAnimationFrame(() => {
         tick = false;
         const x = grid.scrollLeft + cards[0].offsetLeft + grid.clientWidth * 0.4;
         let on = 0;
         cards.forEach((c, i) => { if (c.offsetLeft <= x) on = i; });
-        $$("button", tabs).forEach((b, i) => b.setAttribute("aria-pressed", String(i === on)));
+        if (on !== mapSel) pick(on, true);
       });
     }, { passive: true });
+    tabs.addEventListener("pointerdown", () => { byHand = false; });
+    buildMap();
+  }
+
+  /* ---------- map of where the families lived ---------- */
+  const FAM_COLOR = ["#1d3f66", "#d9573a", "#b47a06", "#3f86bf"];
+  // Which side of its dot each place name sits on: north, south, east or west.
+  const PIN = {
+    "Chicago": ["n"], "Los Altos": ["w"], "Morgan Hill": ["s"], "Folsom": ["n"],
+    "Alabama": ["s"], "Texas": ["s"], "Roswell": ["n"], "Taft": ["s"], "Galt": ["w"],
+    "Plymouth": ["w"], "Cape Cod": ["e"], "Rochester": ["s"],
+    "Vermont": ["w"], "Illinois": ["s"], "Iowa": ["w"], "Baltimore": ["s"]
+  };
+  // The whole map, with open sea to the east for arrivals by ship.
+  const WORLD = [MAP.box[0] - 14, MAP.box[1] - 14, MAP.box[2] + 122, MAP.box[3] + 28];
+  let mapSel = -1, mapView = WORLD.slice(), mapFrame = 0;
+
+  // A family's stops as points on the map. A stop outside the map, or an arrival by sea, sits out in the Atlantic.
+  function routePoints(f) {
+    const pts = [];
+    f.route.forEach((name) => { pts.push(MAP.places[name] ? { name: name, x: MAP.places[name][0], y: MAP.places[name][1] } : { name: name, soft: true }); });
+    if (f.sea) pts.unshift({ name: f.sea, soft: true, ship: true });
+    pts.forEach((p, k) => { if (p.soft) { const to = pts[k + 1]; p.x = to.x + 100; p.y = to.y - 56; } });
+    return pts;
+  }
+
+  function buildMap() {
+    let routes = "";
+    FAMILIES.forEach((f, i) => {
+      const pts = routePoints(f);
+      let legs = "", pins = "", n = 0;
+      pts.forEach((p, k) => {
+        if (k) {
+          const a = pts[k - 1], dx = p.x - a.x, dy = p.y - a.y, len = Math.hypot(dx, dy) || 1;
+          // Each leg bows gently to the north, like a path drawn by hand.
+          let cx = (a.x + p.x) / 2 + dy * 0.16, cy = (a.y + p.y) / 2 - dx * 0.16;
+          if (cy > (a.y + p.y) / 2) { cx = (a.x + p.x) / 2 - dy * 0.16; cy = (a.y + p.y) / 2 + dx * 0.16; }
+          const d = "M" + f2(a.x) + " " + f2(a.y) + "Q" + f2(cx) + " " + f2(cy) + " " + f2(p.x) + " " + f2(p.y);
+          legs += '<path class="hit" d="' + d + '"/><path class="leg' + (a.soft ? " soft" : "") + '"' + (a.soft ? "" : ' pathLength="1"') + ' style="--k:' + (k - 1) + '" d="' + d + '"/>';
+        }
+        const side = p.soft ? "n" : (PIN[p.name] || ["n"])[0];
+        const at = { n: [0, -17, "middle"], s: [0, 27, "middle"], e: [15, 5, "start"], w: [-15, 5, "end"] }[side];
+        // The dot can step aside when stops crowd each other. A thin line then ties it back to the true spot.
+        pins += '<g class="pin' + (p.soft ? " soft" : "") + '" data-x="' + f2(p.x) + '" data-y="' + f2(p.y) + '" style="--k:' + k + ";transform:translate(" + f2(p.x) + "px," + f2(p.y) + 'px) scale(var(--u))">' +
+          '<line class="tie" x1="0" y1="0" x2="0" y2="0"/><circle class="spot" r="3"/><g class="in"><circle class="dot" r="10"/>' +
+          (p.ship ? '<use class="mark" href="#i-ship" x="-7" y="-8" width="14" height="14"/>' : '<text class="num" y="4.5" text-anchor="middle">' + (p.soft ? "?" : ++n) + "</text>") +
+          '<text class="name" x="' + at[0] + '" y="' + at[1] + '" text-anchor="' + at[2] + '">' + esc(p.name) + "</text></g></g>";
+      });
+      routes += '<g class="route" data-fam="' + i + '" style="--c:' + FAM_COLOR[i] + '">' + legs + pins + "</g>";
+    });
+    $("#mapSvg").innerHTML = '<svg viewBox="' + WORLD.join(" ") + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Map of the United States with the path each of the four families followed."><path class="land" d="' + MAP.land + '"/><path class="borders" d="' + MAP.lines + '"/>' + routes + "</svg>";
+    selectFamily(-1, true);
+  }
+
+  // The part of the map to show: everything, or one family's stops with room around them for the names.
+  function mapTarget(i) {
+    const box = $("#mapSvg"), cw = box.clientWidth || 600, ch = box.clientHeight || 400, aspect = cw / ch;
+    if (i < 0) {
+      const w = Math.max(WORLD[2], WORLD[3] * aspect), h = w / aspect;
+      return [WORLD[0] - (w - WORLD[2]) / 2, WORLD[1] - (h - WORLD[3]) / 2, w, h];
+    }
+    // Fit the stops and their names. A name takes the same space on screen at any zoom, so the fit is
+    // worked out a few times over: each pass measures the names at the zoom the last pass arrived at.
+    const pts = routePoints(FAMILIES[i]);
+    let w = 250, h = 250 / aspect, cx = 0, cy = 0;
+    for (let pass = 0; pass < 10; pass++) {
+      const u = w / cw;
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      pts.forEach((p) => {
+        const side = p.soft ? "n" : (PIN[p.name] || ["n"])[0], len = p.name.length * 7.9 + 16, half = Math.max(24, len / 2);
+        x0 = Math.min(x0, p.x - (side === "w" ? len + 24 : side === "e" ? 24 : half) * u);
+        x1 = Math.max(x1, p.x + (side === "e" ? len + 24 : side === "w" ? 24 : half) * u);
+        y0 = Math.min(y0, p.y - (side === "n" ? 46 : 26) * u);
+        y1 = Math.max(y1, p.y + (side === "s" ? 50 : 26) * u);
+      });
+      w = Math.max(250, x1 - x0); h = Math.max(250 / aspect, y1 - y0);
+      if (w / h < aspect) w = h * aspect; else h = w / aspect;
+      cx = (x0 + x1) / 2; cy = (y0 + y1) / 2;
+    }
+    return [cx - w / 2, cy - h / 2, w, h];
+  }
+
+  function setMapView(v) {
+    const svg = $("#mapSvg svg");
+    mapView = v;
+    svg.setAttribute("viewBox", v.map(f2).join(" "));
+    svg.style.setProperty("--u", f2(v[2] / (svg.clientWidth || 600)));
+  }
+
+  // Where stops sit closer than a dot's width on screen, move the dots apart so every number can be read.
+  function spreadPins(i, view) {
+    const cw = $("#mapSvg").clientWidth || 600, u = view[2] / cw, gap = 25;
+    $$("#mapSvg .pin").forEach((p) => { p.classList.remove("moved"); $(".in", p).style.transform = ""; });
+    const pins = $$('#mapSvg .route[data-fam="' + i + '"] .pin');
+    const at = pins.map((p) => [+p.dataset.x / u, +p.dataset.y / u]), pos = at.map((q) => q.slice());
+    for (let round = 0; round < 40; round++) {
+      for (let a = 0; a < pos.length; a++) for (let b = a + 1; b < pos.length; b++) {
+        let dx = pos[b][0] - pos[a][0], dy = pos[b][1] - pos[a][1], d = Math.hypot(dx, dy);
+        if (d >= gap) continue;
+        if (d < 0.01) { dx = 1; dy = 0; d = 1; }
+        const push = (gap - d) / 2 + 0.01;
+        pos[a][0] -= (dx / d) * push; pos[a][1] -= (dy / d) * push;
+        pos[b][0] += (dx / d) * push; pos[b][1] += (dy / d) * push;
+      }
+    }
+    pins.forEach((p, k) => {
+      const ox = pos[k][0] - at[k][0], oy = pos[k][1] - at[k][1];
+      if (Math.hypot(ox, oy) < 1.5) return;
+      p.classList.add("moved");
+      $(".in", p).style.transform = "translate(" + f2(ox) + "px," + f2(oy) + "px)";
+      const tie = $(".tie", p);
+      tie.setAttribute("x2", f2(ox)); tie.setAttribute("y2", f2(oy));
+    });
+  }
+
+  function selectFamily(i, atOnce) {
+    const from = mapView.slice(), to = mapTarget(i);
+    mapSel = i;
+    $("#famMap").classList.toggle("all", i < 0);
+    $$("#mapSvg .route").forEach((r) => {
+      r.classList.remove("on");
+      if (+r.dataset.fam === i) { r.getBoundingClientRect(); r.classList.add("on"); r.parentNode.appendChild(r); }
+    });
+    spreadPins(i, to);
+    const f = FAMILIES[i];
+    const stops = f ? f.route.map((r, k) => (k ? "then " : "") + (/\?$/.test(r) ? "possibly " + r.slice(0, -1) : r)).join(", ") : "";
+    $("#mapNote").textContent = i < 0 ? "Tap a family to follow its path."
+      : (f.sea ? "Arrived on " + f.sea.replace(/^The /, "the ").replace(",", " in") + ". " : "") + stops.charAt(0).toUpperCase() + stops.slice(1) + ".";
+    cancelAnimationFrame(mapFrame);
+    if (atOnce || still.matches) { setMapView(to); return; }
+    const t0 = performance.now(), ms = 520;
+    const step = (now) => {
+      const t = Math.min(1, (now - t0) / ms), e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      setMapView(from.map((a, k) => a + (to[k] - a) * e));
+      if (t < 1) mapFrame = requestAnimationFrame(step);
+    };
+    mapFrame = requestAnimationFrame(step);
   }
 
   /* ---------- timeline of lives ---------- */
@@ -689,11 +843,21 @@
     // Rows are taller on touch screens so each life is easy to hit with a thumb.
     const padL = 10, padR = 10, top = 40, RH = coarse.matches ? 42 : 36, BH = 20;
     const x = (y) => padL + ((y - Y0) / (Y1 - Y0)) * (W - padL - padR);
-    const H = top + rows.length * RH + 30;
+    // A few dates everyone knows, to show what was going on in the country during each life.
+    const HIST = [[1620, "Mayflower"], [1776, "Independence"], [1861, "Civil War"], [1941, "World War II"]];
+    // Each date gets its own line of text on a narrow chart, so the names never run into each other.
+    const lanes = W < 560 ? HIST.length : 2, H = top + rows.length * RH + 14 + lanes * 16;
     let g = "";
-    [[1600, 1700], [1800, 1900], [2000, Y1]].forEach((c) => { g += '<rect class="cent" x="' + f2(x(c[0])) + '" y="26" width="' + f2(x(c[1]) - x(c[0])) + '" height="' + (H - 50) + '"/>'; });
-    for (let c = 1600; c <= 2000; c += 100) g += '<line class="grid" x1="' + f2(x(c)) + '" y1="26" x2="' + f2(x(c)) + '" y2="' + (H - 24) + '"/><text class="gl" x="' + f2(x(c)) + '" y="18" text-anchor="middle">' + c + "</text>";
-    g += '<line class="mark" x1="' + f2(x(1620)) + '" y1="26" x2="' + f2(x(1620)) + '" y2="' + (H - 24) + '"/><text class="marklabel" x="' + f2(x(1620) + 5) + '" y="' + (H - 8) + '">1620 Mayflower</text>';
+    [[1600, 1700], [1800, 1900], [2000, Y1]].forEach((c) => { g += '<rect class="cent" x="' + f2(x(c[0])) + '" y="26" width="' + f2(x(c[1]) - x(c[0])) + '" height="' + (H - lanes * 16 - 34) + '"/>'; });
+    for (let c = 1600; c <= 2000; c += 100) g += '<line class="grid" x1="' + f2(x(c)) + '" y1="26" x2="' + f2(x(c)) + '" y2="' + (H - lanes * 16 - 8) + '"/><text class="gl" x="' + f2(x(c)) + '" y="18" text-anchor="middle">' + c + "</text>";
+    const floor = H - lanes * 16 - 8;
+    let names = "";
+    HIST.forEach((m, k) => {
+      const mx = x(m[0]), lane = k % lanes, end = mx + (m[1].length + 5) * 7.2 > W;
+      g += '<line class="mark" x1="' + f2(mx) + '" y1="26" x2="' + f2(mx) + '" y2="' + (floor + lane * 16 + 4) + '"/>';
+      names += '<text class="marklabel" x="' + f2(mx + (end ? -5 : 5)) + '" y="' + (floor + lane * 16 + 14) + '"' + (end ? ' text-anchor="end"' : "") + ">" + m[0] + " " + m[1] + "</text>";
+    });
+    g += names;
     let bars = "";
     rows.forEach((r, k) => {
       const p = P[r.i], y = top + k * RH + (RH - 36) / 2, x0 = x(r.b), x1 = Math.max(x(r.e), x0 + 10);
@@ -848,7 +1012,7 @@
       if (window.innerWidth === lastW) return;
       lastW = window.innerWidth;
       clearTimeout(timer);
-      timer = setTimeout(() => { drawFan(); renderLives(); if (narrow.matches) renderTree(true); if (!sheet.matches) root.classList.remove("locked"); }, 160);
+      timer = setTimeout(() => { drawFan(); renderLives(); selectFamily(mapSel, true); if (narrow.matches) renderTree(true); if (!sheet.matches) root.classList.remove("locked"); }, 160);
     });
   }
 

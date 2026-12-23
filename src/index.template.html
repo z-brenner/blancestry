@@ -99,7 +99,7 @@
       <span class="ask-ico" aria-hidden="true"><svg><use href="#i-chat"/></svg></span>
       <div class="ask-text">
         <p class="ask-title" id="askTitle">Ask an AI about your family</p>
-        <p class="ask-help" id="askHelp" role="status">Tap your AI. Then paste and send.</p>
+        <p class="ask-help" id="askHelp" role="status">Tap your AI, then paste the question and send it.</p>
       </div>
       <div class="ask-go" role="group" aria-label="Copy the question and open an AI">
         <a class="btn ai" data-ai="ChatGPT" href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT</a>
@@ -122,7 +122,7 @@
     <div class="hero-text">
       <h1>Lewis <span class="amp">&amp;</span> Bohnsack</h1>
       <p class="tagline">The family tree of the Lewis and Bohnsack family.</p>
-      <ul class="stats" id="heroStats"></ul>
+      <p class="hero-facts" id="heroFacts"></p>
       <div class="hero-actions">
         <a class="btn btn-main" href="#tree"><svg><use href="#i-tree"/></svg>See the tree</a>
         <a class="btn btn-gold" href="#mayflower"><svg><use href="#i-ship"/></svg>Mayflower line</a>
@@ -131,7 +131,7 @@
     <figure class="fanwrap">
       <div id="fan" class="fan"></div>
       <figcaption>
-        <p id="fanReadout" class="readout" aria-live="polite">Rings are generations. Tap anyone.</p>
+        <p id="fanReadout" class="readout" aria-live="polite">Each ring is one generation. Tap a person to open their card.</p>
       </figcaption>
     </figure>
   </div>
@@ -142,7 +142,7 @@
 
 <section id="tree" class="band">
   <div class="wrap">
-    <h2><span class="h-icon"><svg><use href="#i-tree"/></svg></span>Family tree</h2>
+    <h2>Family tree</h2>
     <div class="tree-tools">
       <div class="chips" id="branchChips" role="group" aria-label="Choose a branch"></div>
       <div class="tool-row">
@@ -172,7 +172,7 @@
 <section id="mayflower" class="band band-sea">
   <div class="ship" aria-hidden="true">__SHIP__</div>
   <div class="wrap">
-    <h2><span class="h-icon gold"><svg><use href="#i-ship"/></svg></span>The Mayflower line</h2>
+    <h2>The Mayflower line</h2>
     <p class="lead" id="mfLead">William Brewster sailed on the Mayflower in 1620.</p>
     <p class="lead">The line has 14 links. Here is how strong each one is.</p>
     <ul class="tiles" id="mfTiles"></ul>
@@ -197,16 +197,20 @@
 
 <section id="families" class="band">
   <div class="wrap">
-    <h2><span class="h-icon"><svg><use href="#i-people"/></svg></span>Four families</h2>
+    <h2>Four families</h2>
     <p class="lead">One for each grandparent.</p>
     <div class="chips fam-tabs" id="famTabs" role="group" aria-label="Choose a family"></div>
+    <figure class="map" id="famMap">
+      <div class="map-svg" id="mapSvg"></div>
+      <figcaption id="mapNote" aria-live="polite"></figcaption>
+    </figure>
     <div class="fam" id="famGrid"></div>
   </div>
 </section>
 
 <section id="timeline" class="band band-tint">
   <div class="wrap">
-    <h2><span class="h-icon"><svg><use href="#i-time"/></svg></span>Timeline</h2>
+    <h2>Timeline</h2>
     <p class="lead">Each bar is one life. Gold marks are weddings and big moments.</p>
     <div class="chips" id="timeChips" role="group" aria-label="Choose who to show"></div>
     <div id="lives" class="lives"></div>
@@ -216,7 +220,7 @@
 
 <section id="sources" class="band">
   <div class="wrap">
-    <h2><span class="h-icon"><svg><use href="#i-book"/></svg></span>Sources</h2>
+    <h2>Sources</h2>
     <p class="lead" id="auditSummary"></p>
     <div id="srcBar" class="srcbar" role="img"></div>
     <ul id="srcKey" class="srckey"></ul>
@@ -230,7 +234,7 @@
     </details>
     <div class="note">
       <p><strong>This tree is still being worked on.</strong></p>
-      <p>It is not a proven pedigree. Empty branches are empty on purpose.</p>
+      <p>It is not a proven pedigree. A branch stays empty until there is evidence for it.</p>
     </div>
   </div>
 </section>
@@ -262,6 +266,7 @@
 <script>
 const SITE_URL = "__SITE_URL__";
 /*__DATA__*/
+/*__MAP__*/
 /*__PLAIN__*/
 /*__APP__*/
 </script>

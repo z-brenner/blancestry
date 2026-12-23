@@ -15,14 +15,15 @@ const fontCss = `@font-face{font-family:"Lexend";font-style:normal;font-weight:1
 
 const data = read("./src/data.js");
 const plain = read("./src/plain.js");
+const map = read("./src/art/map.js");
 const app = read("./src/app.js");
 const favicon = read("./src/art/favicon.svg").trim();
 const ship = read("./src/art/ship.svg").trim();
 
 // Integrity checks on the data before anything is written.
 const ctx = {};
-vm.runInNewContext(data + "\n" + plain + "\n;globalThis.__d={S,P,SIBLINGS,EVENTS,MAYFLOWER_PATH,LINKS,AUDIT,FAMILIES,NEXT_STEPS,ALSO_RELATED,record:familyRecord(" + JSON.stringify(SITE_URL) + ")};", ctx);
-const { S, P, SIBLINGS, EVENTS, MAYFLOWER_PATH, LINKS, AUDIT, FAMILIES, NEXT_STEPS, ALSO_RELATED, record } = ctx.__d;
+vm.runInNewContext(data + "\n" + map + "\n" + plain + "\n;globalThis.__d={PLACES,MAP,S,P,SIBLINGS,EVENTS,MAYFLOWER_PATH,LINKS,AUDIT,FAMILIES,NEXT_STEPS,ALSO_RELATED,record:familyRecord(" + JSON.stringify(SITE_URL) + ")};", ctx);
+const { PLACES, MAP, S, P, SIBLINGS, EVENTS, MAYFLOWER_PATH, LINKS, AUDIT, FAMILIES, NEXT_STEPS, ALSO_RELATED, record } = ctx.__d;
 const people = Object.keys(P).length + SIBLINGS.length;
 const problems = [];
 const used = new Set();
@@ -49,7 +50,13 @@ MAYFLOWER_PATH.forEach((id, i) => {
 for (const e of EVENTS) if (!P[e[1]]) problems.push(`event refers to unknown person ${e[1]}`);
 for (const a of AUDIT) if (!P[a.p]) problems.push(`audit item refers to unknown person ${a.p}`);
 for (const l of [...NEXT_STEPS.flatMap((x) => x[2]), ...ALSO_RELATED.flatMap((x) => x.links)]) { used.add(l[0]); if (!S[l[0]]) problems.push(`a link button cites missing source ${l[0]}`); }
-for (const f of FAMILIES) if (!P[f.root]) problems.push(`family ${f.h} starts with unknown person ${f.root}`);
+for (const f of FAMILIES) {
+  if (!P[f.root]) problems.push(`family ${f.h} starts with unknown person ${f.root}`);
+  for (const stop of f.route) {
+    if (!PLACES[stop]) problems.push(`family ${f.h} has a stop with no place on the map: ${stop}`);
+    else if (PLACES[stop].at && !MAP.places[stop]) problems.push(`the map was not redrawn after ${stop} was added. Run: node scripts/make-map.mjs`);
+  }
+}
 // The plain record must name everyone, and must not carry a year next to a living person.
 for (const [id, p] of Object.entries(P)) {
   if (!record.includes(`**${id}. ${p.n}**`)) problems.push(`the plain record leaves out person ${id} (${p.n})`);
@@ -75,6 +82,7 @@ const html = read("./src/index.template.html")
   .replace("/*__FONTS__*/", () => fontCss)
   .replace("/*__CSS__*/", () => read("./src/styles.css"))
   .replace("/*__DATA__*/", () => data)
+  .replace("/*__MAP__*/", () => map)
   .replace("/*__PLAIN__*/", () => plain)
   .replace("/*__APP__*/", () => app);
 

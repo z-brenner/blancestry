@@ -61,13 +61,15 @@
   --max:1240px;
   --r:16px;
   --bar:58px;
+  /* A faint paper grain, drawn by the browser, so the flat color does not look like a screen fill. */
+  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .33 0 0 0 0 .18 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{font-size:100%;scroll-behavior:smooth;scroll-padding-top:84px;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 html.big{font-size:118%}
 html.locked{overflow:hidden}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 1.125rem/1.7 var(--font);letter-spacing:.01em;word-spacing:.06em;-webkit-font-smoothing:antialiased;overflow-wrap:break-word}
+body{margin:0;background:var(--bg) var(--grain);color:var(--ink);font:400 1.125rem/1.7 var(--font);letter-spacing:.01em;word-spacing:.06em;-webkit-font-smoothing:antialiased;overflow-wrap:break-word}
 button,input{font:inherit;color:inherit;letter-spacing:inherit}
 button{cursor:pointer}
 button,a,summary,[role="button"]{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -81,7 +83,7 @@ p{margin:0 0 .8em;max-width:34em}
 .skip:focus{top:12px}
 svg use{pointer-events:none}
 .wrap{max-width:var(--max);margin:0 auto;padding-left:max(var(--pad),env(safe-area-inset-left));padding-right:max(var(--pad),env(safe-area-inset-right))}
-.top svg,.btn svg,.h-icon svg,.key svg,.chips svg,.zoom svg,.badge svg,.facts svg,.srcbtn svg,.audit-list svg,.all-src summary svg,.search-icon,.stats svg,.also svg,.fam svg,.tier svg,.moments svg,.slip-close svg,details.ev summary svg,.orow svg,.link summary svg,.step summary svg,.readout svg,.ask svg{
+.top svg,.btn svg,.key svg,.chips svg,.zoom svg,.badge svg,.facts svg,.srcbtn svg,.audit-list svg,.all-src summary svg,.search-icon,.also svg,.fam svg,.tier svg,.moments svg,.slip-close svg,details.ev summary svg,.orow svg,.link summary svg,.step summary svg,.readout svg,.ask svg{
   width:1.35em;height:1.35em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
 /* Tiles: everything that can be tapped */
@@ -135,13 +137,8 @@ html.scrolled .top{border-bottom-color:var(--line);box-shadow:0 6px 18px -14px r
 .hero-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(16px,3vw,48px);align-items:center}
 .hero h1{font-size:clamp(2.75rem,7.4vw,5.6rem);line-height:.98;font-weight:800;letter-spacing:-.025em;word-spacing:0;color:var(--navy)}
 .hero h1 .amp{color:var(--gold-edge);font-weight:700}
-.tagline{font-size:clamp(1.15rem,2vw,1.5rem);line-height:1.45;margin:.75em 0 1.1em;max-width:20em}
-.stats{list-style:none;margin:0 0 1.3em;padding:0;display:flex;max-width:520px;background:var(--card);border:1.5px solid var(--line);border-radius:var(--r)}
-.stats li{flex:1;display:flex;align-items:center;gap:10px;padding:12px 14px;line-height:1.15;min-width:0}
-.stats li+li{border-left:1.5px solid var(--line)}
-.stats b{display:block;font-size:1.55rem;line-height:1;font-weight:700}
-.stats span{font-size:.9rem;color:var(--soft)}
-.stats svg{width:1.7em;height:1.7em;color:var(--sky-deep)}
+.tagline{font-size:clamp(1.15rem,2vw,1.5rem);line-height:1.45;margin:.75em 0 .5em;max-width:20em}
+.hero-facts{font-size:1.08rem;line-height:1.55;color:var(--soft);margin:0 0 1.4em;max-width:23em}
 .hero-actions{display:flex;flex-wrap:wrap;gap:12px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;font-weight:600;font-size:1.05rem;text-decoration:none;padding:13px 22px;border-radius:999px;background:var(--card);color:var(--ink);line-height:1.2;min-height:50px}
 .btn-main{background:var(--navy);--e:var(--navy-edge);color:#fff}
@@ -164,6 +161,8 @@ html.scrolled .top{border-bottom-color:var(--line);box-shadow:0 6px 18px -14px r
 .fan .thread{fill:none;stroke:var(--gold);stroke-width:4.8;stroke-linejoin:round;stroke-linecap:round;pointer-events:none}
 .fan .knot{fill:var(--gold);stroke:var(--ink);stroke-width:1.6;pointer-events:none}
 .fan text.endlabel{font-weight:700;font-size:calc(var(--fs)*1.3);fill:var(--ink)}
+.fan .tick{stroke:var(--edge);stroke-width:1.3}
+.fan text.yr{fill:var(--soft);font-weight:500}
 .fan .endicon{fill:none;stroke:var(--gold-deep);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .readout{display:flex;align-items:center;justify-content:center;gap:8px;font-weight:500;font-size:1rem;line-height:1.4;margin:10px 0 0;min-height:2.8em;text-align:center;max-width:none}
 .readout svg{color:var(--gold-deep);width:1.5em;height:1.5em}
@@ -181,15 +180,12 @@ html.scrolled .top{border-bottom-color:var(--line);box-shadow:0 6px 18px -14px r
 
 /* Bands */
 .band{position:relative;padding:clamp(40px,6vw,76px) 0}
-.band-tint{background:var(--tint)}
+.band-tint{background:var(--tint) var(--grain)}
 .band-sea{background:var(--sea);margin:34px 0;padding-top:clamp(34px,5vw,60px)}
 .band-sea::before,.band-sea::after{content:"";position:absolute;left:0;right:0;height:26px;background-repeat:repeat-x;background-size:132px 26px;pointer-events:none}
 .band-sea::before{bottom:100%;margin-bottom:-1px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 132 26' preserveAspectRatio='none'%3E%3Cpath d='M0 13C22-4 44-4 66 13s44 17 66 0v13H0z' fill='%23e1eff9'/%3E%3C/svg%3E")}
 .band-sea::after{top:100%;margin-top:-1px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 132 26' preserveAspectRatio='none'%3E%3Cpath d='M0 13C22-4 44-4 66 13s44 17 66 0V0H0z' fill='%23e1eff9'/%3E%3C/svg%3E")}
-.band h2{display:flex;align-items:center;gap:14px;font-size:clamp(1.8rem,4vw,2.8rem);letter-spacing:-.012em;color:var(--navy);margin-bottom:.45em}
-.h-icon{width:1.55em;height:1.55em;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;flex:none}
-.h-icon svg{width:.85em;height:.85em}
-.h-icon.gold{background:var(--gold);color:var(--ink);box-shadow:0 0 0 1.5px var(--gold-edge) inset}
+.band h2{font-size:clamp(2rem,4.8vw,3.3rem);font-weight:800;letter-spacing:-.022em;word-spacing:0;line-height:1.05;color:var(--navy);margin-bottom:.4em}
 .lead{font-size:1.2rem;line-height:1.6;max-width:30em}
 h3{font-size:1.3rem}
 .sub-h,.side-h{margin:1.6em 0 .6em;font-size:1.35rem;color:var(--navy)}
@@ -342,12 +338,44 @@ h3{font-size:1.3rem}
 .also p{font-size:1rem;line-height:1.55;margin:4px 0 10px;color:var(--soft)}
 
 /* Families */
-.fam-tabs{display:none}
+.fam-tabs{margin-top:18px}
+.fam-tabs button i{width:13px;height:13px;border-radius:50%;flex:none;box-shadow:0 0 0 2px var(--card)}
+.fam-tabs button[aria-pressed="true"] i{box-shadow:0 0 0 2px #fff}
+.map{margin:14px 0 0;background:var(--sea);border:1.5px solid var(--sky);border-radius:22px;overflow:hidden}
+.map-svg{aspect-ratio:895/517}
+.map-svg svg{display:block;width:100%;height:100%;--u:1}
+.map .land{fill:var(--bg);stroke:#a9c3d8;stroke-width:calc(1.3px*var(--u));stroke-linejoin:round}
+.map .borders{fill:none;stroke:var(--line);stroke-width:calc(1px*var(--u))}
+.map .leg{fill:none;stroke:var(--c);stroke-width:calc(3.5px*var(--u));stroke-linecap:round}
+.map .leg.soft{stroke-dasharray:calc(1px*var(--u)) calc(8px*var(--u))}
+.map .hit{fill:none;stroke:transparent;stroke-width:calc(28px*var(--u))}
+.map .pin .dot{fill:var(--c);stroke:#fff;stroke-width:2px}
+.map .pin.soft .dot{fill:var(--card);stroke:var(--c);stroke-dasharray:3 3}
+.map .pin .num{font:700 11.5px var(--font);fill:#fff;letter-spacing:0}
+.map .pin.soft .num{fill:var(--c)}
+.map .pin .mark{fill:none;stroke:var(--c);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.map .pin .name{font:600 14px var(--font);fill:var(--ink);paint-order:stroke;stroke:rgba(251,246,234,.94);stroke-width:4.5px;stroke-linejoin:round}
+.map .tie{stroke:var(--c);stroke-width:1.6px}
+.map .spot{fill:var(--c);stroke:#fff;stroke-width:1px}
+.map .pin:not(.moved) .tie,.map .pin:not(.moved) .spot{display:none}
+/* All four at once: small dots, no names. One family picked: the others fade back. */
+.map.all .route{cursor:pointer}
+.map.all .pin .name,.map.all .pin .num,.map.all .pin .mark,.map .route:not(.on) .pin .name,.map .route:not(.on) .pin .num,.map .route:not(.on) .pin .mark{display:none}
+.map.all .pin .dot,.map .route:not(.on) .pin .dot{transform:scale(.5)}
+.map:not(.all) .route:not(.on){opacity:.25;cursor:pointer}
+.map .route.on .leg:not(.soft){stroke-dasharray:1;animation:draw .5s ease both;animation-delay:calc(var(--k)*.28s + .5s)}
+.map .route.on .pin{animation:show .3s ease both;animation-delay:calc(var(--k)*.28s + .4s)}
+.map .route.on .leg.soft{animation:show .4s ease both;animation-delay:.5s}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+@keyframes show{from{opacity:0}}
+.map figcaption{padding:11px 16px 12px;background:var(--card);border-top:1.5px solid var(--sky);font-weight:500;font-size:1rem;line-height:1.5}
 .fam{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:22px}
 .fam article{background:var(--card);border:1.5px solid var(--line);border-radius:22px;padding:20px 22px 22px;display:flex;flex-direction:column}
 .fam-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
 .fam-head>div:first-child{min-width:0}
 .fam h3{font-size:1.6rem;color:var(--navy);margin-bottom:4px}
+.fam h3 i{display:inline-block;width:.5em;height:.5em;border-radius:50%;background:var(--c);margin-right:.42em;vertical-align:.1em}
+.fam article.on{border-color:var(--c);box-shadow:0 0 0 2px var(--c)}
 .fam .count{font-size:.98rem;color:var(--soft);margin:0;line-height:1.4}
 .nb{white-space:nowrap}
 .glyph{flex:none;width:min(200px,46%);align-self:center}
@@ -379,13 +407,13 @@ h3{font-size:1.3rem}
 .lives .grid{stroke:var(--line);stroke-width:1.5}
 .lives .gl{font:600 13px var(--font);fill:var(--soft)}
 .lives .mark{stroke:var(--gold-deep);stroke-width:2;stroke-dasharray:3 4}
-.lives .marklabel{font:600 12.5px var(--font);fill:var(--gold-deep)}
+.lives .marklabel{font:600 12.5px var(--font);fill:var(--gold-deep);paint-order:stroke;stroke:var(--card);stroke-width:5px;stroke-linejoin:round}
 .lives .bar{cursor:pointer}
 .lives .bar .hit{fill:transparent}
 .lives .bar rect.t-family{fill:var(--navy)}
 .lives .bar rect.t-record{fill:var(--sky);stroke:var(--sky-deep);stroke-width:1.4}
 .lives .bar rect.t-lead{fill:var(--card);stroke:var(--soft);stroke-width:1.6;stroke-dasharray:5 3}
-.lives .bar text{font:500 13.5px var(--font);fill:var(--ink)}
+.lives .bar text{font:500 13.5px var(--font);fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
 .lives .bar .unk{font-weight:700;fill:var(--soft)}
 .lives .bar:focus-visible rect.life,.lives .bar:active rect.life{stroke:var(--coral);stroke-width:3;stroke-dasharray:none}
 .lives .bar:focus-visible{outline:none}
@@ -521,7 +549,7 @@ details.ev .st{display:block;font-weight:600;color:var(--ink);margin-top:3px}
   .hero h1{order:1}
   .tagline{order:2;margin:.55em 0 0}
   .fanwrap{order:3}
-  .stats{order:4;max-width:none;margin:0}
+  .hero-facts{order:4;max-width:none;margin:0}
   .hero-actions{order:5}
   .hero-grid{gap:14px}
   .fan svg{max-height:max(62vh,320px);margin:0 auto}
@@ -565,8 +593,11 @@ details.ev .st{display:block;font-weight:600;color:var(--ink);margin-top:3px}
   .seg button{flex:1}
   .seg button:first-child{flex:2.2}
   /* The four families become one row you swipe through. */
-  .fam-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,auto));gap:6px;margin-top:14px}
-  .fam-tabs button{padding-left:4px;padding-right:4px;font-size:.86rem;letter-spacing:0}
+  .fam-tabs{gap:10px 6px}
+  .fam-tabs button{padding-left:11px;padding-right:12px;font-size:.92rem}
+  .map-svg{aspect-ratio:4/3}
+  .map .pin .name{font-size:13px}
+  .fam article.on{box-shadow:none}
   .fam{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:16px calc(var(--pad)*-1) 0;padding:2px var(--pad) 6px;scroll-padding:0 var(--pad);overscroll-behavior-x:contain}
   .fam::-webkit-scrollbar{display:none}
   .fam article{flex:0 0 calc(100% - 26px);scroll-snap-align:start;padding:16px 16px 18px}
@@ -583,10 +614,6 @@ details.ev .st{display:block;font-weight:600;color:var(--ink);margin-top:3px}
   .key li{gap:10px}
   .key div span{display:none}
   .sw{width:38px;height:38px;border-radius:10px}
-  .stats li{padding:10px 8px;gap:8px;flex-direction:column;align-items:flex-start}
-  .stats b{font-size:1.35rem}
-  .stats span{font-size:.84rem}
-  .stats svg{width:1.5em;height:1.5em}
   .hero-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .hero-actions .btn{padding:12px 6px;font-size:.98rem;gap:8px}
   .brand-name{font-size:1rem}
@@ -612,6 +639,7 @@ details.ev .st{display:block;font-weight:600;color:var(--ink);margin-top:3px}
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   .slip,.scrim,.ship,.btn,.chips button,.orow{transition:none;animation:none}
+  .map .leg,.map .pin{animation:none!important}
 }
 @media print{
   .top,.slip,.scrim,.hero-actions,.tree-tools,.chips,.more-btn,.foot .btn,.ship,.ask{display:none!important}
@@ -687,7 +715,7 @@ details.ev .st{display:block;font-weight:600;color:var(--ink);margin-top:3px}
       <span class="ask-ico" aria-hidden="true"><svg><use href="#i-chat"/></svg></span>
       <div class="ask-text">
         <p class="ask-title" id="askTitle">Ask an AI about your family</p>
-        <p class="ask-help" id="askHelp" role="status">Tap your AI. Then paste and send.</p>
+        <p class="ask-help" id="askHelp" role="status">Tap your AI, then paste the question and send it.</p>
       </div>
       <div class="ask-go" role="group" aria-label="Copy the question and open an AI">
         <a class="btn ai" data-ai="ChatGPT" href="https://chatgpt.com/" target="_blank" rel="noopener">ChatGPT</a>
@@ -710,7 +738,7 @@ details.ev .st{display:block;font-weight:600;color:var(--ink);margin-top:3px}
     <div class="hero-text">
       <h1>Lewis <span class="amp">&amp;</span> Bohnsack</h1>
       <p class="tagline">The family tree of the Lewis and Bohnsack family.</p>
-      <ul class="stats" id="heroStats"></ul>
+      <p class="hero-facts" id="heroFacts"></p>
       <div class="hero-actions">
         <a class="btn btn-main" href="#tree"><svg><use href="#i-tree"/></svg>See the tree</a>
         <a class="btn btn-gold" href="#mayflower"><svg><use href="#i-ship"/></svg>Mayflower line</a>
@@ -719,7 +747,7 @@ details.ev .st{display:block;font-weight:600;color:var(--ink);margin-top:3px}
     <figure class="fanwrap">
       <div id="fan" class="fan"></div>
       <figcaption>
-        <p id="fanReadout" class="readout" aria-live="polite">Rings are generations. Tap anyone.</p>
+        <p id="fanReadout" class="readout" aria-live="polite">Each ring is one generation. Tap a person to open their card.</p>
       </figcaption>
     </figure>
   </div>
@@ -730,7 +758,7 @@ details.ev .st{display:block;font-weight:600;color:var(--ink);margin-top:3px}
 
 <section id="tree" class="band">
   <div class="wrap">
-    <h2><span class="h-icon"><svg><use href="#i-tree"/></svg></span>Family tree</h2>
+    <h2>Family tree</h2>
     <div class="tree-tools">
       <div class="chips" id="branchChips" role="group" aria-label="Choose a branch"></div>
       <div class="tool-row">
@@ -760,7 +788,7 @@ details.ev .st{display:block;font-weight:600;color:var(--ink);margin-top:3px}
 <section id="mayflower" class="band band-sea">
   <div class="ship" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 190"><g stroke="#13283e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><path d="M34 128h192l-22 36H58z" fill="#1d3f66"/><path d="M88 128V28M138 128V14M186 128V40" fill="none"/><path d="M92 40c22 8 22 44 0 56-10-18-10-38 0-56z" fill="#fffdf8"/><path d="M142 24c30 10 30 62 0 78-14-24-14-54 0-78z" fill="#a7d0ee"/><path d="M190 50c20 8 20 38 0 50-9-16-9-34 0-50z" fill="#fffdf8"/><path d="M138 14l22 7-22 7z" fill="#f2b632"/><path d="M34 128L14 116" fill="none"/></g><g fill="none" stroke="#3f86bf" stroke-width="3" stroke-linecap="round"><path d="M10 174c12-9 24-9 36 0s24 9 36 0 24-9 36 0 24 9 36 0 24-9 36 0 24 9 36 0 24-9 34-2"/><path d="M28 186c10-7 20-7 30 0s20 7 30 0 20-7 30 0 20 7 30 0 20-7 30 0 20 7 30 0"/></g></svg></div>
   <div class="wrap">
-    <h2><span class="h-icon gold"><svg><use href="#i-ship"/></svg></span>The Mayflower line</h2>
+    <h2>The Mayflower line</h2>
     <p class="lead" id="mfLead">William Brewster sailed on the Mayflower in 1620.</p>
     <p class="lead">The line has 14 links. Here is how strong each one is.</p>
     <ul class="tiles" id="mfTiles"></ul>
@@ -785,16 +813,20 @@ details.ev .st{display:block;font-weight:600;color:var(--ink);margin-top:3px}
 
 <section id="families" class="band">
   <div class="wrap">
-    <h2><span class="h-icon"><svg><use href="#i-people"/></svg></span>Four families</h2>
+    <h2>Four families</h2>
     <p class="lead">One for each grandparent.</p>
     <div class="chips fam-tabs" id="famTabs" role="group" aria-label="Choose a family"></div>
+    <figure class="map" id="famMap">
+      <div class="map-svg" id="mapSvg"></div>
+      <figcaption id="mapNote" aria-live="polite"></figcaption>
+    </figure>
     <div class="fam" id="famGrid"></div>
   </div>
 </section>
 
 <section id="timeline" class="band band-tint">
   <div class="wrap">
-    <h2><span class="h-icon"><svg><use href="#i-time"/></svg></span>Timeline</h2>
+    <h2>Timeline</h2>
     <p class="lead">Each bar is one life. Gold marks are weddings and big moments.</p>
     <div class="chips" id="timeChips" role="group" aria-label="Choose who to show"></div>
     <div id="lives" class="lives"></div>
@@ -804,7 +836,7 @@ details.ev .st{display:block;font-weight:600;color:var(--ink);margin-top:3px}
 
 <section id="sources" class="band">
   <div class="wrap">
-    <h2><span class="h-icon"><svg><use href="#i-book"/></svg></span>Sources</h2>
+    <h2>Sources</h2>
     <p class="lead" id="auditSummary"></p>
     <div id="srcBar" class="srcbar" role="img"></div>
     <ul id="srcKey" class="srckey"></ul>
@@ -818,7 +850,7 @@ details.ev .st{display:block;font-weight:600;color:var(--ink);margin-top:3px}
     </details>
     <div class="note">
       <p><strong>This tree is still being worked on.</strong></p>
-      <p>It is not a proven pedigree. Empty branches are empty on purpose.</p>
+      <p>It is not a proven pedigree. A branch stays empty until there is evidence for it.</p>
     </div>
   </div>
 </section>
@@ -1094,13 +1126,35 @@ const FAMILIES = [
   { root: 5, h: "Goldsmith", route: ["Alabama", "Texas", "Roswell", "Taft", "Galt"],
     know: ["Gary and Ora Goldsmith were both born in Texas.", "Their son Curby was born in Taft, California, in 1914.", "Curby and Lillian ran a dairy farm in Galt.", "Nancy was the oldest of their five children."],
     seek: ["Lillian's parents.", "Ora's father.", "Gary's mother."] },
-  { root: 6, h: "Lewis and Sears", route: ["Plymouth", "Cape Cod", "Rochester", "Vermont", "Illinois", "Iowa"],
+  { root: 6, h: "Lewis and Sears", sea: "The Mayflower, 1620", route: ["Plymouth", "Cape Cod", "Rochester", "Vermont", "Illinois", "Iowa"],
     know: ["This is the longest line in the tree.", "The Sears family lived on Cape Cod in the 1600s.", "Silas Sears moved to Vermont after the Revolution.", "His granddaughter Sarah Delia moved west to Iowa.", "Donald Lewis was born there in 1898. Robert was born in 1940."],
     seek: ["A record that names Robert's father."] },
   { root: 7, h: "Majors and Duis", route: ["Poland?", "Baltimore"],
     know: ["Jerome and Prakseda Majors raised three children near Baltimore.", "Prakseda's maiden name was Duis. Her obituary gave it.", "Her sister was Irene Bennett.", "Jerome and Prakseda are buried at St. Stanislaus Cemetery."],
     seek: ["The parents of Jerome and Prakseda.", "Where Prakseda was born. The family remembers Poland."] }
 ];
+
+/* Where each stop on a family's route sits on the map: [longitude, latitude], to two decimals.
+   A state name stands for the town the records point to in that state. A stop with "off" lies outside the map. */
+const PLACES = {
+  "Chicago": { at: [-87.63, 41.88] },
+  "Los Altos": { at: [-122.11, 37.39] },
+  "Morgan Hill": { at: [-121.65, 37.13] },
+  "Folsom": { at: [-121.18, 38.68] },
+  "Alabama": { at: [-86.8, 32.8] },
+  "Texas": { at: [-98.68, 30.75] },
+  "Roswell": { at: [-104.52, 33.39] },
+  "Taft": { at: [-119.46, 35.14] },
+  "Galt": { at: [-121.3, 38.25] },
+  "Plymouth": { at: [-70.67, 41.96] },
+  "Cape Cod": { at: [-70.08, 41.69] },
+  "Rochester": { at: [-70.82, 41.73] },
+  "Vermont": { at: [-72.62, 44.56] },
+  "Illinois": { at: [-89.94, 41.67] },
+  "Iowa": { at: [-94.61, 41.02] },
+  "Baltimore": { at: [-76.61, 39.29] },
+  "Poland?": { off: "east" }
+};
 
 /* What to do next to prove the Mayflower line. Each link is [source key, button label]. */
 const NEXT_STEPS = [
@@ -1117,6 +1171,9 @@ const ALSO_RELATED = [
   { icon: "shop", n: "Richard Warren Sears", d: "He co-founded Sears, Roebuck. He is a distant cousin, not an ancestor.", links: [["founder", "His chart"], ["founderbio", "His life"]] },
   { icon: "ship", n: "Edward and Gilbert Winslow", d: "They sailed on the Mayflower. Their brother Kenelm is in this tree. So they are relatives, not ancestors.", links: [["audit25", "Winslow family"]] }
 ];
+
+/* Made by scripts/make-map.mjs. Do not edit by hand. The outline is from US Census Bureau files, by way of the us-atlas package. */
+const MAP = {"box":[93,9,773,489],"land":"M612.1,404.3L612.1,404.3L612.1,404.3ZM720.9,382.6L722.9,390L726.3,398.7L733.5,410.8L741,419.5L742.6,428.5L746.7,434.6L753.7,447L756,454.6L756.7,471.2L755.2,471L753.5,481.3L742.9,484.4L741.3,479.7L737.7,474.5L731.6,471.6L730.5,472.6L726.1,463.4L720.9,459.3L721.9,456.1L718.7,457.3L709.3,444.8L713.5,437.9L708.1,435.1L710.3,438.7L708.6,441.2L705.9,438.4L704.8,431.9L707.3,427.4L705.9,418.9L703.4,414.7L700.2,414.5L692.8,409.1L692.2,406.3L688.1,402.8L681.4,399.6L677.5,400.2L676.7,404L673.6,404.2L668.5,408.1L664.6,408.9L666.1,411.1L661,410.3L660.4,405.9L650.7,400.6L644.4,398.9L639,398.8L625,402.3L621.1,403L616.5,395.5L615,402.4L610.8,401.9L602.8,402L592.9,406.7L588.4,409.6L591.2,412.8L593.8,408.6L595.8,411.6L595.1,416.4L591.4,416.9L594.2,421.5L599.3,421.9L601.4,425.1L600.7,428.4L598.2,425.1L596.5,426.3L588.9,423.1L583,427.9L579.3,423.2L576.9,424L573.4,429.2L570.8,426.8L564.6,424.9L559.6,417L555.8,417.6L555.2,415.3L551.6,417.2L551.8,419.6L548.4,421.2L534.4,417.3L523.7,419L518.9,420L508.4,425.2L512.2,421.5L509.1,422.4L509.8,418L504.8,419.9L506.7,426.5L509.3,426L498.8,434.8L485,441.8L478.2,446.8L472,452.6L467.1,461.5L468.1,457.6L473.5,449.1L481.4,444.6L475.6,443.8L475.4,446.7L468.6,449.4L471.7,450.1L469,454L464.5,453.1L467.8,456.5L465.1,463.4L464.1,472.9L464.9,479L469.2,488.8L465.4,490.9L458.2,486.7L451.5,486.6L447,483.4L436.2,479.2L433.9,471.5L431,468.1L430.7,459.4L424.4,453.4L423.6,450L417.9,444.1L412.3,428.6L403.5,418.3L400,415.2L390.7,414.6L386.8,412.6L381,414.9L378.1,418.6L376.4,424.4L372.4,428.2L356.2,419.5L350.8,414.2L348.5,408.7L348.5,402.8L344.6,394L338.7,390.2L330.8,379.8L327,377.5L324.8,372.3L322.6,371L296.2,367.9L295.2,376.3L281.9,374.5L250.1,369.7L231.2,358.8L195.9,337.9L198.2,334L160.7,329.6L159.4,326.7L160,318.1L158.2,313.6L150,303.4L146.3,302.9L145.7,297L141.6,296.7L136.1,292.6L132.3,286.4L123.9,283.1L118.9,282.3L117,279.2L119.8,269.4L116.5,266.1L117.6,264.2L113.4,257.3L107.6,239.5L111.4,234.3L110.1,230.5L107.6,230.3L104.6,224.7L104.8,218.4L106.1,213.7L107.3,217.7L110.4,221.3L110.4,216.9L108.3,210.7L111,209.9L109.7,207.6L106.1,212.9L103,208.5L100.3,207.6L102.2,203.3L95.3,187.4L96.5,185.8L96.3,179.7L98.2,176.4L98.6,171.1L94,161.3L94.3,157.9L99.7,151.5L104.5,141.3L105.6,130.6L104.4,128.4L105.1,121.8L106.4,119.7L105.8,114.1L114.9,100.7L125.8,75.1L129.1,66L129.9,60.7L132.2,57.1L137.1,56.8L130.6,54.6L136.1,47.5L133,46.1L133.3,43.1L137,43.3L133.8,40.9L134,25.6L132.8,23.8L133,18.5L135.2,14.8L142.1,21.3L153,26.1L156.7,26L156.7,30.6L151.3,35.2L154.3,34.4L158.3,31.1L158.1,34.1L153.8,43.1L157.9,41.7L157.9,37.3L159.4,33.3L162.5,29.9L160,24.9L162.1,24.8L163,16.2L160.5,14.7L161.1,10.8L229.9,28.5L241.8,31.1L388.9,53L473.4,57.1L499.2,57.2L499.1,50.1L503.2,51.7L505.6,61.9L515.7,63.9L516.2,65.9L521.7,63.7L526.3,63.6L532.3,66.7L534.2,70.8L535.5,68.2L542.5,70.8L544.4,73.6L548.4,72.7L552.8,69.5L554.5,72.1L562.4,71.4L565.8,73.5L569.5,73.1L564.7,76.5L557.8,79.3L550.6,85.3L546.4,90.6L538.8,97.2L539.9,98.7L546.3,97.4L553,93.7L555.9,94.5L553.6,100.1L556.3,98.1L560.5,100.2L565.4,97.9L568.3,95.1L572.8,94.4L587.9,81.7L592.7,81L593.9,82.2L587.7,86.5L585.3,91L585.4,94.9L587.9,91.5L595.3,92.7L599.5,98.1L604.8,97.6L609.9,98.3L615.3,93.8L623.6,92.8L630.2,90.3L629.9,95.7L635.6,96.4L640,93.6L643,101.4L645.8,103L646.2,100.9L649.3,100.7L650,104L642.7,103.7L639.5,104.9L635.6,103.2L633.7,106.8L631,104.5L624.4,103.6L622.7,106.2L615.9,107L614,110.5L609.6,113.2L611.8,109.5L608.5,109.8L606.7,113L605.5,110.4L599.2,124.9L594.7,132.3L595.1,135.9L599.4,129.7L602,128.2L603.7,123.1L605.9,120.6L606.4,124.4L601.8,134.9L601.7,141.9L599.3,147.7L600.1,151.4L598,160L600.7,173.8L600.5,177.4L605.8,188.1L610.1,189.3L615.4,186.2L617.9,183.5L621.8,172.7L621.1,162L615.7,150.4L616.9,147.8L615.3,143.1L618,137.2L617.5,130.7L619.6,126.9L622.9,125.3L624.9,120.6L626,128.4L628.4,125.1L628,118.7L633.6,115.8L630.6,112.7L634.6,108.2L639,110.3L642.2,110.2L644.6,112.6L652.2,114.1L656,119.9L654,121.8L656.7,125.7L656.9,132.7L654.4,134.8L654.3,138.4L651.1,140.1L650,144.7L654.1,147.3L658.7,139.4L663.1,137L667.3,140.5L670.5,151.9L672.4,155.8L672.1,163.4L668.1,163.6L667.7,168.3L665.5,169.8L664.6,175.9L661.7,181.4L669.4,184.6L670.6,183L676,186.2L682.1,182.7L685.9,182.7L689.4,178.6L694.8,174.3L701.1,170.9L710.5,163.8L717.8,157.1L721,152.1L718.2,148.8L716.5,143.8L723.9,140.3L734.3,139.3L737,140.5L744.6,138.2L750.7,132.2L753.1,131.5L752.8,123.8L749.4,122.7L749.5,119.5L754.1,115.3L760,105L765.5,100.3L774.4,98.8L784.6,95.9L808.1,89.9L808.6,85.4L812,83.2L815.2,83.8L815.6,78.2L819.5,69.9L818,66.9L818,61.8L819.4,59.7L818.8,54.5L824.4,38.2L826.8,38.1L829.8,42L837,36.5L844,39.9L849.9,58.8L851.4,64.7L856.2,64.7L857.5,70.6L860.2,72.8L862.3,71.4L866.5,77L864.8,80.8L862.9,80.1L860.8,85.9L858,84.8L855.6,89.8L850,92.8L850.3,97.6L845.8,93.1L845.1,89.6L842.8,101.7L838.8,103.5L835.7,107.8L834.4,106.7L830.1,112.6L827.9,122.5L827.3,126.3L828.7,129.4L831.3,129.4L827.3,135.4L833.6,139.9L836.2,144.5L840.5,145.3L843.4,142.6L845,144.5L836,149.9L835.6,146.7L830,152.4L827.1,153.2L828.2,149.4L827.6,148.9L825.1,148.1L825.8,156L821,158.2L807.3,163.2L798.2,170.4L800.7,170.6L812.1,167.1L815.1,163.2L819.2,165.1L815.9,168.4L805.8,175.4L796.2,179.4L794.2,177.1L793.9,177.7L792,181.2L796.6,182.7L797.5,194.3L795.5,201.1L792.2,205.9L791,210.7L788.7,212.2L789,207.9L784.6,207.2L778.7,204.3L777.8,201.7L777.7,201.3L778.2,200.1L778,204.5L780.7,206.8L782.2,211.2L787.5,215.1L789.6,221.4L788.7,229.8L785.2,236.2L783.6,247.4L780.5,246.5L780.6,239.8L782.9,232.6L779.8,233.9L779.3,228.3L776.6,226.9L774.6,228.7L771.3,224.6L772.2,221.8L775.4,222.3L769.3,218.1L770.2,208.9L772.3,203.9L767,211.9L768.5,215.2L767.3,218.3L768.5,224.3L771.1,227.2L771.1,231L765.7,230.7L761.8,227.5L759.4,229.6L758,227.5L759.5,224.3L757.4,227.4L758.7,230.3L762.2,228.7L763.4,231.6L768.6,231.8L775.1,235.4L774.3,241L776.9,244.7L774.4,245L777.7,250.4L775.8,253L770.2,249.9L775.3,254.5L777.3,252.9L782.3,252.5L785.6,259L783.2,260.3L786,264.8L776.2,272.8L785,269.9L788.8,269.7L790.6,272L790.8,276.6L789.1,277.1L786.4,282.4L779.7,282.6L772.6,281.6L781.8,284.6L778.8,291.8L783.1,288.3L785.8,290L783.4,297.2L780.9,295.7L775.7,297.4L768.8,303.5L765.6,309L764.7,315.1L761.2,314.6L756,316.8L753.5,318.2L748.9,325.1L748.5,330.5L746.3,334.7L737.7,343.8L730.7,347.7L731.6,350.2L725.8,356.7L722.9,363L721.8,373L720.4,374.6ZM749.2,488.2L749.2,488.2L749.2,488.2ZM747.7,489.5L747.7,489.5L747.7,489.5ZM743.3,492L743.3,492L743.3,492ZM732,496.3L737.6,490.9L741.4,492.9ZM728.7,497.3L728.7,497.3L728.7,497.3ZM726,497.3L726,497.3L726,497.3ZM718.6,458.5L718.6,458.5L718.6,458.5ZM712.8,497.9L712.8,497.9L712.8,497.9ZM671.7,406.6L671.7,406.6L671.7,406.6ZM852.2,93.5L852.2,93.5L852.2,93.5ZM850.8,94.6L850.8,94.6L850.8,94.6ZM849.4,91.3L849.4,91.3L849.4,91.3ZM846,94.5L846,94.5L846,94.5ZM847.1,101.6L847.1,101.6L847.1,101.6ZM845.3,97.1L845.3,97.1L845.3,97.1ZM844.3,94.7L844.3,94.7L844.3,94.7ZM842.3,152.7L842.3,152.7L842.3,152.7ZM834.6,154L837,150.8L839.7,152.7ZM790.1,269.9L790.1,269.9L790.1,269.9ZM789.3,286.8L789.3,286.8L789.3,286.8ZM142.3,307L142.3,307L142.3,307ZM140.3,315.2L140.3,315.2L140.3,315.2ZM135.5,305.1L135.5,305.1L135.5,305.1ZM132.4,293.9L132.4,293.9L132.4,293.9ZM126.7,307L126.7,307L126.7,307ZM125.3,291.2L130.3,294L125.6,293.1ZM120.1,291.3L120.1,291.3L120.1,291.3ZM117.3,289.9L117.3,289.9L117.3,289.9ZM777.5,233.7L778.2,233.5L777.5,233.7ZM776.1,230.7L776.1,230.7L776.1,230.7ZM769.3,219.6L769.3,219.6L769.3,219.6ZM636,106.7L636,106.7L636,106.7ZM626.6,109.3L626.6,109.3L626.6,109.3ZM624.8,108.6L624.8,108.6L624.8,108.6ZM624,113L624,113L624,113ZM622.7,110.6L622.7,110.6L622.7,110.6ZM620.9,116.3L620.9,116.3L620.9,116.3ZM619.2,122.1L619.2,122.1L619.2,122.1ZM618.2,124.7L618.2,124.7L618.2,124.7ZM610.1,114.1L610.1,114.1L610.1,114.1ZM573.8,75L580.9,69.6L583.7,68.4L580.9,72L575.5,75.8ZM609.2,404.8L609.2,404.8L609.2,404.8ZM605,404.6L605,404.6L605,404.6ZM601.5,405.4L601.5,405.4L601.5,405.4ZM598.7,405.2L598.7,405.2L598.7,405.2ZM818.9,160L818.9,160L818.9,160ZM818.2,163.3L818.2,163.3L818.2,163.3ZM816.8,162L816.8,162L816.8,162ZM750,125.6L750,125.6L750,125.6ZM748.9,125.5L748.9,125.5L748.9,125.5ZM671.9,182.5L671.9,182.5L671.9,182.5ZM670.3,181.9L670.3,181.9L670.3,181.9ZM778.6,235.5L778.6,235.5L778.6,235.5ZM155.5,40.8L155.5,40.8L155.5,40.8ZM160,19.2L160,19.2L160,19.2ZM160.1,15.7L160.1,15.7L160.1,15.7ZM159.1,18.3L159.1,18.3L159.1,18.3ZM157,24.5L159.9,21.8L160.5,24.2L157.6,25L160.7,29.3L159.5,31.2ZM157.4,13.7L157.4,13.7L157.4,13.7ZM155.8,15.1L155.8,15.1L155.8,15.1ZM157.1,9.6L157.1,9.6L157.1,9.6ZM153.7,16.4L157.7,15.4L159.5,16.9L157.6,20.8L154.9,19.4ZM153.8,14.7L153.8,14.7L153.8,14.7ZM607.1,119.4L607.1,119.4L607.1,119.4ZM601.9,122.7L601.9,122.7L601.9,122.7ZM559.4,92.2L559.4,92.2L559.4,92.2ZM558.8,94.6L558.8,94.6L558.8,94.6ZM557.1,93.8L557.1,93.8L557.1,93.8ZM555.8,95.4L555.8,95.4L555.8,95.4ZM556,93.1L556,93.1L556,93.1ZM555.5,92L555.5,92L555.5,92ZM555.5,96.5L555.5,96.5L555.5,96.5ZM552.8,92.9L552.8,92.9L552.8,92.9ZM603.5,408.4L603.5,408.4L603.5,408.4ZM596,408.8L596,408.8L596,408.8ZM592.1,418.9L592.1,418.9L592.1,418.9ZM580.4,427.6L580.4,427.6L580.4,427.6ZM577.5,428L577.5,428L577.5,428ZM574.4,428.9L574.4,428.9L574.4,428.9ZM553.3,419.9L558.3,420.4L556.6,422ZM826,150.3L826,150.3L826,150.3ZM826.5,154L826.5,154L826.5,154ZM825.1,160.3L825.1,160.3L825.1,160.3Z","lines":"M610.8,401.9L607.3,373.5L608.6,316.8L606.8,315L606.8,314.8L646,311.5L656.9,350.3L662.8,361.1L660.5,363.7L659.8,369.4L662,375.3L661.7,381.5L663.8,384.8L622.6,389.1L622.2,391.6L626.2,394.8L627.2,399.2L625,402.3M198.2,334L201.3,333.9L202.4,328.9L199.7,327.2L200.6,321.3L205.1,316.6L205.4,312.2L207.5,309.6L212.6,307.3L210.2,303.2L207.8,292.1L209.3,289.8L209,283.8L210.1,271.6L215.9,271.8L218.7,274.6L220.8,271.8L223.6,256.8L296.6,268.9L281.9,374.5M663.8,384.8L666.6,389.9L709.1,387L710.3,390.8L712.4,390.3L711.5,382.6L712.6,381.6L720.9,382.6M646,311.5L665.4,309.1L683.6,306.5L680.9,312.9L686.5,316.2L688.5,315.8L694.7,325.1L699.9,328L705.9,333L709.3,338.2L713.6,340L715.9,347.1L718.2,348L722,355.8L725.8,356.7M615.4,186.2L643.1,183.3L643.2,184.5L646.4,210.5L648.8,233L649.6,238.8L644.9,241.3L640.6,241.4L641.4,244.5L638.2,249.4L636,250.1L635.2,255L630.1,254.9L629.1,253.2L626.9,257.7L622.6,256.9L618.1,261.2L610.9,258.3L605,262.1L603.8,260.3L611.2,243.7L608.4,236L609.7,232.4L605.8,188.1M402.9,222.7L498.5,225.5L504.6,228.7L501.4,234.3L505.4,240.2L508.6,242L509.1,282L426.6,280.7L399.5,279.4M827.9,122.5L822.6,117.7L821.9,114.2L812,83.2M827.6,148.9L824,143.8L818.5,145.5L795.8,150.4L795.7,136.9L806.4,134.6L821.9,131.2L824.6,127.3L827.3,126.3M830,152.4L828.2,149.4M539.9,98.7L536.3,99.6L536.7,110.6L531.4,114.2L529.4,120.1L532.6,122.6L531.2,125.4L530.9,135.2L534.6,138.8L542.9,142.9L543.7,145.3L549.7,148.8L552,151.8L553.1,158.1L482.5,159.7L482.7,125.9L477.4,120.2L481.1,116.1L481.3,114.1L480.9,106.7L478.4,100.5L477.8,82.9L474.4,73.1L474.1,65.5L475,63L473.4,57.1M778.2,200.1L779,197.7L787.2,189.1L781.4,185.3L778.3,180.7L779.7,176.9L778.1,175.3L782.5,166.9L794.7,171L794.2,177.1M793.9,177.7L792,181.2M777.8,201.7L777.7,201.3M665.4,309.1L665.3,304.6L669.2,302.7L668.9,300.7L672.3,297.4L676.5,296.7L679.8,293.2L683.3,291.9L688,285.7L688.5,287.4L693.9,283L696.7,283.2L700.2,277.5L700.6,273.9L721,271.4L785.6,259M756,316.8L735.7,302.2L718.8,304.7L718.7,302.5L714.2,299.2L695.4,301.1L683.6,306.5M481.3,114.1L384.2,109.5L388.9,53M509.1,282L509.2,291.4L512.3,312.2L512,345.2L506.1,343.3L500.5,339.3L499.5,340.9L494.8,339.8L491.2,341.7L486.4,341.7L483.7,344.3L474.7,339.5L470.7,343.6L470,340.1L466.4,341.8L462.7,338.6L460.4,341L458.7,338.5L452.4,335.2L450.5,336.9L439.6,331.4L432,330.2L427.7,326.8L429.2,290.3L384.6,287.7L385.3,278.3M710.5,163.8L711.4,168.8L770.9,157.1L774.8,159.3L776.3,163.5L782.5,166.9M779,197.7L776.6,197.5L774.1,200.3L722.6,210.4L708,212.9L705.2,195.8L701.1,170.9M482.5,159.7L481.1,164.8L481.7,168.1L480.1,174.6L482.6,178.6L479.3,175.5L470.9,171.4L463.5,171.3L461.2,173.2L454.7,168.6L379.4,164.4L382.5,127.1L384.2,109.5M512,345.2L514,347L518.9,346.7L518.9,346.7L519.1,356.7L519.5,376L523.4,381.5L522.9,383.3L528,391L527.8,397.7L524.6,407L525.8,412L522.3,416.7L523.7,419M322.6,371L321.6,366.8L377.4,372L380.5,335.6L384,287.6L384.6,287.7M379.4,164.4L376.2,201.9M306.8,194.2L376.2,201.9L404.1,204L402.9,222.7L399.5,279.4L385.3,278.3L328.4,273.1L296.6,268.9L306.8,194.2L279.2,190.1L282.2,171.4L289.5,125.6L291,115.9L382.5,127.1M818.5,145.5L821.3,156.2L821,158.2M798.2,170.4L796.7,168.5L799.5,165.7L798.2,164.4L795.8,150.4M498.5,225.5L494.1,219.6L492,214.5L508.4,214.6L526,214.1L548.7,212.6L553.2,216.8L552.5,223.3L554.5,229L564.3,237.9L565.4,243.6L568.1,242.8L573.4,244.6L570.3,254.4L570.6,256.8L583.5,265.8L585.2,271.3L584,273.4L587.7,278.7L590.1,278.8L590.1,284.7L586.5,288.1L585.4,288.3L584.6,288.3L585,292.5L582.4,297.8L572.8,298.5L576.9,293.1L575.6,288.9L509.2,291.4M722.6,210.4L724.2,220L728.8,214L730.9,214.3L732.7,210.5L737.5,211.6L740.8,207.6L745.4,209.3L748.6,213.2L747.8,217L739.4,212.2L739.6,217.9L734.4,226.6L732.3,225.3L729.3,234.3L723.9,231.8L723.8,234.9L720.6,243.9L717.4,250.1L718,253.5L715,254.5L705.4,260.8L703.1,259.2L698.9,262.4L694.8,260L693.7,256.8L688.6,255L682.4,247L682.2,241.6L686.1,240.5L687.8,237L686.6,233.8L688.7,229.1L691.1,231.7L692.1,225.7L695.6,220.9L699.3,220.5L703.7,213.7L703.8,206.8L705,201.9L703.3,197.4L705.2,195.8M553.2,216.8L553.9,212.6L557.2,211.1L559.2,203L556.7,200.4L557.5,197.1L562.9,195.8L567.1,193.2L569,189L568.9,183.2L565.9,181.5L561.9,176.2L600.7,173.8M605,262.1L603.3,264.8L604.7,268.3L599.1,270.4L599.8,276.3L592.9,274L590.6,275.1L590.1,278.8M582.4,297.8L583.7,299.9L579.3,303.3L581.1,304.8L576.6,309.1L578.5,314.4L574.9,317.3L576,318.8L572.1,321.1L571.6,328.2L568.9,329.5L567.3,335L564.2,337.4L565.8,340.5L562.3,345L564.1,346.6L564.8,352.9L563.9,355.4L519.1,356.7M105.6,130.6L119.7,134.6L161.4,146.4L161.4,146.4L147.3,201.1L159.7,219.6L171,236.7L188.9,263.7L207.8,292.1M789.6,221.4L780.5,223.3L774.1,200.3M553.1,158.1L555.5,162.7L554,164.9L556,172.2L560.9,173.9L561.9,176.2M492,214.5L490.3,211.9L491.3,208.6L489.6,197.9L487.4,196.7L487.7,191.6L484.9,187L482.6,178.6M648.8,233L654.1,232.1L658.1,237.5L663.5,238L666.4,239.8L668.3,238.2L671.5,239.7L677.1,236L678.2,238.9L682.2,241.6M693.7,256.8L688.8,262.7L683.8,266.3L682.2,270.8L678.7,274.1L671.2,277.8L671,278.1L644.4,280.7L628.1,281.7L609.4,283.8L606.2,283.2L606.7,286.6L586.5,288.1M585.4,288.3L584.6,288.3M778.2,233.5L777.5,233.7M788.7,229.8L782.9,232.6M759.5,224.3L760.2,221.1M758.5,218.7L760.2,221.1L758.5,218.7L752.2,216.4L752.7,214.2L748.6,213.2M661.7,181.4L643.2,184.5M599.2,124.9L597.1,123.2L598.1,120.4L595.5,120.6L595.5,120.6L595.8,114.4L591,112.1L591.3,110.1L585.9,108.7L582.3,109L578.1,107.1L564.6,104.3L561.4,100.7L561.4,100.7L560.5,100.2M574.9,317.3L606.8,315M592.9,406.7L587.1,398.1L588.3,391.6L558.3,393.4L558,388.3L560,388L559.6,383.4L566.5,371.8L564.7,370.5L568.5,367.7L565.2,365.3L565.5,357.5L563.9,355.4M289.5,125.6L285.9,119.7L284.1,123.5L273.6,121.2L271.9,123.2L263.8,121.7L263.2,115.4L259.3,113L260,109.4L257.2,103.8L257.3,98.6L255.3,96.3L249.9,99.9L247.6,97.5L248.2,93.6L250.4,92.5L250.1,89.6L254.3,78.9L247.3,72.8L247.7,71.7L244,64.6L239.8,60.5L240.8,55.5L237.8,49.6L241.8,31.1M806.4,134.6L804.5,132.7L805.3,129.4L803.5,119L805.7,108.4L804.6,104.3L809.6,99.4L807.8,95.2L808.1,89.9M784.6,95.9L785.7,102.9L787.8,106.1L787.6,113.8L790,118.5L789.7,122.1L792.3,122.2L795.7,136.9M137.1,56.8L139.9,59.8L142.1,59.7L144.7,64.8L143.8,70.4L149.4,74.2L156,72.9L159.6,73.5L163.4,76.9L171.9,76.6L176.2,78L179.8,77L190.9,77.7L192.9,77L219.1,83.2L222.3,88.1L223.3,91.6L216,101.1L214,105.2L208.9,109.9L208.2,113.5L211.9,116.4L208.7,122.8L201.3,155.9L161.4,146.4M671.2,277.8L700.6,273.9M223.6,256.8L241.5,164.5L282.2,171.4M229.9,28.5L219.2,75.4L219.1,83.2M241.5,164.5L201.3,155.9","places":{"Chicago":[604,185],"Los Altos":[109.8,222.4],"Morgan Hill":[115,228.9],"Folsom":[129.3,202.5],"Alabama":[632,354.2],"Texas":[445.8,399],"Roswell":[356.9,344.2],"Taft":[137.1,273.5],"Galt":[125.5,209.9],"Plymouth":[833.8,142.3],"Cape Cod":[843,145.1],"Rochester":[832.9,147.1],"Vermont":[795.9,101.8],"Illinois":[572.5,191.4],"Iowa":[508.1,206.2],"Baltimore":[764.3,210.7]}};
 
 /* The family record in plain words: the same facts as the charts, written out in order.
    It exists so that screen readers, printers and AI assistants can read the whole tree
@@ -1418,11 +1475,7 @@ function familyRecord(siteUrl, short) {
   /* ---------- hero ---------- */
   function renderHero() {
     const first = Math.min.apply(null, ids.filter((i) => P[i].b).map((i) => P[i].b));
-    $("#heroStats").innerHTML = [
-      [total, "people", "people"],
-      [maxGen + 1, "generations", "tree"],
-      [first, "earliest birth", "time"]
-    ].map((s) => "<li>" + icon(s[2]) + "<div><b>" + s[0] + "</b><span>" + s[1] + "</span></div></li>").join("");
+    $("#heroFacts").textContent = "It follows " + total + " people across " + (maxGen + 1) + " generations, back to a birth in " + first + ".";
     const by = { family: 0, record: 0, lead: 0 };
     ids.forEach((i) => by[P[i].c]++);
     SIBS.forEach((x) => by[x.c]++);
@@ -1487,6 +1540,18 @@ function familyRecord(siteUrl, short) {
         labels += '<text class="t-' + p.c + '" dy="' + f2(fs * 0.35) + '"><textPath href="#fl' + id + '" startOffset="' + (threaded ? 25 : 50) + '%" text-anchor="middle">' + esc(label) + "</textPath></text>";
       }
     });
+    // A ruler under the fan: about when each ring of people was born.
+    // It needs room to the side, so it is left off narrow screens, where it would shrink the fan.
+    let ruler = "", lastYr = 0;
+    const rf = fs * 0.82, every = Math.ceil((4 * 0.62 * rf + 6) / FAN.step);
+    for (let g = 2; g <= maxGen && window.innerWidth > 980; g++) {
+      const ys = ids.filter((i) => gen(i) === g && P[i].b).map((i) => P[i].b).sort((a, b) => a - b);
+      if (!ys.length || (g - 2) % every) continue;
+      const x = FAN.cx + FAN.r0 + (g - 0.5) * FAN.step, yr = Math.round(ys[Math.floor(ys.length / 2)] / 10) * 10;
+      if (yr === lastYr) continue;
+      lastYr = yr;
+      ruler += '<line class="tick" x1="' + f2(x) + '" y1="' + (FAN.cy + 3) + '" x2="' + f2(x) + '" y2="' + (FAN.cy + 8) + '"/><text class="yr" x="' + f2(x) + '" y="' + f2(FAN.cy + 10 + rf) + '" text-anchor="middle" style="font-size:' + f2(rf) + 'px">' + yr + "</text>";
+    }
     const pts = MAYFLOWER_PATH.slice().reverse().map((id) => {
       if (id === 1) return [FAN.cx, FAN.cy - FAN.r0 + 8];
       const g = gen(id), rm = FAN.r0 + (g - 0.5) * FAN.step;
@@ -1503,7 +1568,7 @@ function familyRecord(siteUrl, short) {
     const fits = Math.max.apply(null, mid.map((t) => t.length)) * fs * 0.6 < FAN.r0 * 2 - 10;
     const centre = '<circle class="sec t-family" data-p="1" cx="' + FAN.cx + '" cy="' + FAN.cy + '" r="' + (FAN.r0 - 1) + '"><title>' + esc(rootNames) + "</title></circle>" +
       (fits ? mid.map((t, i) => '<text class="t-family" x="' + FAN.cx + '" y="' + f2(FAN.cy - (mid.length > 1 ? fs * 0.3 : 10) + i * fs * 1.2) + '" text-anchor="middle">' + esc(t) + "</text>").join("") : "");
-    return '<svg viewBox="0 -40 1000 590" role="img" aria-label="Fan chart of ' + total + " people in " + (maxGen + 1) + " generations. A gold line runs from " + esc(rootNames) + ' back to William Brewster of the Mayflower."><defs>' + defs + '<linearGradient id="ringFade" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1000" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".16" stop-color="#fff"/><stop offset=".84" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="ringMask" maskUnits="userSpaceOnUse" x="0" y="-40" width="1000" height="590"><rect x="0" y="-40" width="1000" height="590" fill="url(#ringFade)"/></mask></defs><g mask="url(#ringMask)">' + rings + '</g><g class="body">' + secs + labels + centre + thread + knots + "</g>" + endLabel + "</svg>";
+    return '<svg viewBox="0 -40 1000 590" role="img" aria-label="Fan chart of ' + total + " people in " + (maxGen + 1) + " generations. A gold line runs from " + esc(rootNames) + ' back to William Brewster of the Mayflower."><defs>' + defs + '<linearGradient id="ringFade" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1000" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".16" stop-color="#fff"/><stop offset=".84" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="ringMask" maskUnits="userSpaceOnUse" x="0" y="-40" width="1000" height="590"><rect x="0" y="-40" width="1000" height="590" fill="url(#ringFade)"/></mask></defs><g mask="url(#ringMask)">' + rings + '</g><g class="body">' + secs + labels + ruler + centre + thread + knots + "</g>" + endLabel + "</svg>";
   }
 
   // A small picture of one family: one column of dots per generation, oldest on the left,
@@ -1958,7 +2023,7 @@ function familyRecord(siteUrl, short) {
     grid.innerHTML = fam.map((f) => {
       const mine = ids.filter((i) => inBranch(i, f.root));
       const gens = Math.max.apply(null, mine.map(gen)) - 1;
-      return '<article><div class="fam-head"><div><h3>' + f.h + '</h3><p class="count">' + mine.length + ' people, <span class="nb">' + gens + " generation" + (gens === 1 ? "" : "s") + '</span></p></div><div class="glyph">' + famGlyph(f.root) + '</div></div><ol class="route" aria-label="Places this family lived, oldest first">' +
+      return '<article style="--c:' + FAM_COLOR[fam.indexOf(f)] + '"><div class="fam-head"><div><h3><i></i>' + f.h + '</h3><p class="count">' + mine.length + ' people, <span class="nb">' + gens + " generation" + (gens === 1 ? "" : "s") + '</span></p></div><div class="glyph">' + famGlyph(f.root) + '</div></div><ol class="route" aria-label="Places this family lived, oldest first">' +
         f.route.map((r) => '<li><span class="stop' + (/\?$/.test(r) ? " maybe" : "") + '">' + icon("pin") + r + "</span></li>").join("") + "</ol>" +
         '<ul class="facts-list know">' + f.know.map((k) => "<li>" + icon("check") + "<span>" + esc(k) + "</span></li>").join("") + "</ul>" +
         '<div class="seek"><b>Still looking for</b><ul class="facts-list">' + f.seek.map((k) => "<li>" + icon("search") + "<span>" + esc(k) + "</span></li>").join("") + "</ul></div>" +
@@ -1971,25 +2036,171 @@ function familyRecord(siteUrl, short) {
       setFocus(+b.dataset.root);
       $("#tree").scrollIntoView({ behavior: glide() });
     });
-    // On a phone the four cards sit side by side and the buttons above them say which one is showing.
-    tabs.innerHTML = fam.map((f, i) => '<button type="button" data-i="' + i + '" aria-pressed="' + (i === 0) + '">' + f.h.replace(" and Sears", "").replace(" and Duis", "") + "</button>").join("");
+    // The buttons above the map pick a family. On a phone they also slide the row of cards.
+    const short = (h) => h.replace(" and Sears", "").replace(" and Duis", "");
+    tabs.innerHTML = '<button type="button" data-i="-1" aria-pressed="true">All four</button>' +
+      fam.map((f, i) => '<button type="button" data-i="' + i + '" aria-pressed="false"><i style="background:' + FAM_COLOR[i] + '"></i>' + short(f.h) + "</button>").join("");
     const cards = $$("article", grid);
-    tabs.addEventListener("click", (e) => {
-      const b = e.target.closest("[data-i]");
-      if (b) grid.scrollTo({ left: cards[+b.dataset.i].offsetLeft - cards[0].offsetLeft, behavior: glide() });
-    });
-    let tick = false;
+    const slides = () => grid.scrollWidth > grid.clientWidth + 4;
+    const pick = (i, fromSwipe) => {
+      $$("button", tabs).forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.i === i)));
+      cards.forEach((c, k) => c.classList.toggle("on", k === i));
+      selectFamily(i);
+      if (i >= 0 && !fromSwipe && slides()) grid.scrollTo({ left: cards[i].offsetLeft - cards[0].offsetLeft, behavior: glide() });
+    };
+    tabs.addEventListener("click", (e) => { const b = e.target.closest("[data-i]"); if (b) pick(+b.dataset.i); });
+    $("#mapSvg").addEventListener("click", (e) => { const r = e.target.closest("[data-fam]"); if (r && +r.dataset.fam !== mapSel) pick(+r.dataset.fam); });
+    // Swiping the cards by hand moves the map too. Scrolling caused by a button press does not.
+    let tick = false, byHand = false;
+    grid.addEventListener("touchstart", () => { byHand = true; }, { passive: true });
     grid.addEventListener("scroll", () => {
-      if (tick) return;
+      if (tick || !byHand) return;
       tick = true;
       requestAnimationFrame(() => {
         tick = false;
         const x = grid.scrollLeft + cards[0].offsetLeft + grid.clientWidth * 0.4;
         let on = 0;
         cards.forEach((c, i) => { if (c.offsetLeft <= x) on = i; });
-        $$("button", tabs).forEach((b, i) => b.setAttribute("aria-pressed", String(i === on)));
+        if (on !== mapSel) pick(on, true);
       });
     }, { passive: true });
+    tabs.addEventListener("pointerdown", () => { byHand = false; });
+    buildMap();
+  }
+
+  /* ---------- map of where the families lived ---------- */
+  const FAM_COLOR = ["#1d3f66", "#d9573a", "#b47a06", "#3f86bf"];
+  // Which side of its dot each place name sits on: north, south, east or west.
+  const PIN = {
+    "Chicago": ["n"], "Los Altos": ["w"], "Morgan Hill": ["s"], "Folsom": ["n"],
+    "Alabama": ["s"], "Texas": ["s"], "Roswell": ["n"], "Taft": ["s"], "Galt": ["w"],
+    "Plymouth": ["w"], "Cape Cod": ["e"], "Rochester": ["s"],
+    "Vermont": ["w"], "Illinois": ["s"], "Iowa": ["w"], "Baltimore": ["s"]
+  };
+  // The whole map, with open sea to the east for arrivals by ship.
+  const WORLD = [MAP.box[0] - 14, MAP.box[1] - 14, MAP.box[2] + 122, MAP.box[3] + 28];
+  let mapSel = -1, mapView = WORLD.slice(), mapFrame = 0;
+
+  // A family's stops as points on the map. A stop outside the map, or an arrival by sea, sits out in the Atlantic.
+  function routePoints(f) {
+    const pts = [];
+    f.route.forEach((name) => { pts.push(MAP.places[name] ? { name: name, x: MAP.places[name][0], y: MAP.places[name][1] } : { name: name, soft: true }); });
+    if (f.sea) pts.unshift({ name: f.sea, soft: true, ship: true });
+    pts.forEach((p, k) => { if (p.soft) { const to = pts[k + 1]; p.x = to.x + 100; p.y = to.y - 56; } });
+    return pts;
+  }
+
+  function buildMap() {
+    let routes = "";
+    FAMILIES.forEach((f, i) => {
+      const pts = routePoints(f);
+      let legs = "", pins = "", n = 0;
+      pts.forEach((p, k) => {
+        if (k) {
+          const a = pts[k - 1], dx = p.x - a.x, dy = p.y - a.y, len = Math.hypot(dx, dy) || 1;
+          // Each leg bows gently to the north, like a path drawn by hand.
+          let cx = (a.x + p.x) / 2 + dy * 0.16, cy = (a.y + p.y) / 2 - dx * 0.16;
+          if (cy > (a.y + p.y) / 2) { cx = (a.x + p.x) / 2 - dy * 0.16; cy = (a.y + p.y) / 2 + dx * 0.16; }
+          const d = "M" + f2(a.x) + " " + f2(a.y) + "Q" + f2(cx) + " " + f2(cy) + " " + f2(p.x) + " " + f2(p.y);
+          legs += '<path class="hit" d="' + d + '"/><path class="leg' + (a.soft ? " soft" : "") + '"' + (a.soft ? "" : ' pathLength="1"') + ' style="--k:' + (k - 1) + '" d="' + d + '"/>';
+        }
+        const side = p.soft ? "n" : (PIN[p.name] || ["n"])[0];
+        const at = { n: [0, -17, "middle"], s: [0, 27, "middle"], e: [15, 5, "start"], w: [-15, 5, "end"] }[side];
+        // The dot can step aside when stops crowd each other. A thin line then ties it back to the true spot.
+        pins += '<g class="pin' + (p.soft ? " soft" : "") + '" data-x="' + f2(p.x) + '" data-y="' + f2(p.y) + '" style="--k:' + k + ";transform:translate(" + f2(p.x) + "px," + f2(p.y) + 'px) scale(var(--u))">' +
+          '<line class="tie" x1="0" y1="0" x2="0" y2="0"/><circle class="spot" r="3"/><g class="in"><circle class="dot" r="10"/>' +
+          (p.ship ? '<use class="mark" href="#i-ship" x="-7" y="-8" width="14" height="14"/>' : '<text class="num" y="4.5" text-anchor="middle">' + (p.soft ? "?" : ++n) + "</text>") +
+          '<text class="name" x="' + at[0] + '" y="' + at[1] + '" text-anchor="' + at[2] + '">' + esc(p.name) + "</text></g></g>";
+      });
+      routes += '<g class="route" data-fam="' + i + '" style="--c:' + FAM_COLOR[i] + '">' + legs + pins + "</g>";
+    });
+    $("#mapSvg").innerHTML = '<svg viewBox="' + WORLD.join(" ") + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Map of the United States with the path each of the four families followed."><path class="land" d="' + MAP.land + '"/><path class="borders" d="' + MAP.lines + '"/>' + routes + "</svg>";
+    selectFamily(-1, true);
+  }
+
+  // The part of the map to show: everything, or one family's stops with room around them for the names.
+  function mapTarget(i) {
+    const box = $("#mapSvg"), cw = box.clientWidth || 600, ch = box.clientHeight || 400, aspect = cw / ch;
+    if (i < 0) {
+      const w = Math.max(WORLD[2], WORLD[3] * aspect), h = w / aspect;
+      return [WORLD[0] - (w - WORLD[2]) / 2, WORLD[1] - (h - WORLD[3]) / 2, w, h];
+    }
+    // Fit the stops and their names. A name takes the same space on screen at any zoom, so the fit is
+    // worked out a few times over: each pass measures the names at the zoom the last pass arrived at.
+    const pts = routePoints(FAMILIES[i]);
+    let w = 250, h = 250 / aspect, cx = 0, cy = 0;
+    for (let pass = 0; pass < 10; pass++) {
+      const u = w / cw;
+      let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+      pts.forEach((p) => {
+        const side = p.soft ? "n" : (PIN[p.name] || ["n"])[0], len = p.name.length * 7.9 + 16, half = Math.max(24, len / 2);
+        x0 = Math.min(x0, p.x - (side === "w" ? len + 24 : side === "e" ? 24 : half) * u);
+        x1 = Math.max(x1, p.x + (side === "e" ? len + 24 : side === "w" ? 24 : half) * u);
+        y0 = Math.min(y0, p.y - (side === "n" ? 46 : 26) * u);
+        y1 = Math.max(y1, p.y + (side === "s" ? 50 : 26) * u);
+      });
+      w = Math.max(250, x1 - x0); h = Math.max(250 / aspect, y1 - y0);
+      if (w / h < aspect) w = h * aspect; else h = w / aspect;
+      cx = (x0 + x1) / 2; cy = (y0 + y1) / 2;
+    }
+    return [cx - w / 2, cy - h / 2, w, h];
+  }
+
+  function setMapView(v) {
+    const svg = $("#mapSvg svg");
+    mapView = v;
+    svg.setAttribute("viewBox", v.map(f2).join(" "));
+    svg.style.setProperty("--u", f2(v[2] / (svg.clientWidth || 600)));
+  }
+
+  // Where stops sit closer than a dot's width on screen, move the dots apart so every number can be read.
+  function spreadPins(i, view) {
+    const cw = $("#mapSvg").clientWidth || 600, u = view[2] / cw, gap = 25;
+    $$("#mapSvg .pin").forEach((p) => { p.classList.remove("moved"); $(".in", p).style.transform = ""; });
+    const pins = $$('#mapSvg .route[data-fam="' + i + '"] .pin');
+    const at = pins.map((p) => [+p.dataset.x / u, +p.dataset.y / u]), pos = at.map((q) => q.slice());
+    for (let round = 0; round < 40; round++) {
+      for (let a = 0; a < pos.length; a++) for (let b = a + 1; b < pos.length; b++) {
+        let dx = pos[b][0] - pos[a][0], dy = pos[b][1] - pos[a][1], d = Math.hypot(dx, dy);
+        if (d >= gap) continue;
+        if (d < 0.01) { dx = 1; dy = 0; d = 1; }
+        const push = (gap - d) / 2 + 0.01;
+        pos[a][0] -= (dx / d) * push; pos[a][1] -= (dy / d) * push;
+        pos[b][0] += (dx / d) * push; pos[b][1] += (dy / d) * push;
+      }
+    }
+    pins.forEach((p, k) => {
+      const ox = pos[k][0] - at[k][0], oy = pos[k][1] - at[k][1];
+      if (Math.hypot(ox, oy) < 1.5) return;
+      p.classList.add("moved");
+      $(".in", p).style.transform = "translate(" + f2(ox) + "px," + f2(oy) + "px)";
+      const tie = $(".tie", p);
+      tie.setAttribute("x2", f2(ox)); tie.setAttribute("y2", f2(oy));
+    });
+  }
+
+  function selectFamily(i, atOnce) {
+    const from = mapView.slice(), to = mapTarget(i);
+    mapSel = i;
+    $("#famMap").classList.toggle("all", i < 0);
+    $$("#mapSvg .route").forEach((r) => {
+      r.classList.remove("on");
+      if (+r.dataset.fam === i) { r.getBoundingClientRect(); r.classList.add("on"); r.parentNode.appendChild(r); }
+    });
+    spreadPins(i, to);
+    const f = FAMILIES[i];
+    const stops = f ? f.route.map((r, k) => (k ? "then " : "") + (/\?$/.test(r) ? "possibly " + r.slice(0, -1) : r)).join(", ") : "";
+    $("#mapNote").textContent = i < 0 ? "Tap a family to follow its path."
+      : (f.sea ? "Arrived on " + f.sea.replace(/^The /, "the ").replace(",", " in") + ". " : "") + stops.charAt(0).toUpperCase() + stops.slice(1) + ".";
+    cancelAnimationFrame(mapFrame);
+    if (atOnce || still.matches) { setMapView(to); return; }
+    const t0 = performance.now(), ms = 520;
+    const step = (now) => {
+      const t = Math.min(1, (now - t0) / ms), e = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      setMapView(from.map((a, k) => a + (to[k] - a) * e));
+      if (t < 1) mapFrame = requestAnimationFrame(step);
+    };
+    mapFrame = requestAnimationFrame(step);
   }
 
   /* ---------- timeline of lives ---------- */
@@ -2007,11 +2218,21 @@ function familyRecord(siteUrl, short) {
     // Rows are taller on touch screens so each life is easy to hit with a thumb.
     const padL = 10, padR = 10, top = 40, RH = coarse.matches ? 42 : 36, BH = 20;
     const x = (y) => padL + ((y - Y0) / (Y1 - Y0)) * (W - padL - padR);
-    const H = top + rows.length * RH + 30;
+    // A few dates everyone knows, to show what was going on in the country during each life.
+    const HIST = [[1620, "Mayflower"], [1776, "Independence"], [1861, "Civil War"], [1941, "World War II"]];
+    // Each date gets its own line of text on a narrow chart, so the names never run into each other.
+    const lanes = W < 560 ? HIST.length : 2, H = top + rows.length * RH + 14 + lanes * 16;
     let g = "";
-    [[1600, 1700], [1800, 1900], [2000, Y1]].forEach((c) => { g += '<rect class="cent" x="' + f2(x(c[0])) + '" y="26" width="' + f2(x(c[1]) - x(c[0])) + '" height="' + (H - 50) + '"/>'; });
-    for (let c = 1600; c <= 2000; c += 100) g += '<line class="grid" x1="' + f2(x(c)) + '" y1="26" x2="' + f2(x(c)) + '" y2="' + (H - 24) + '"/><text class="gl" x="' + f2(x(c)) + '" y="18" text-anchor="middle">' + c + "</text>";
-    g += '<line class="mark" x1="' + f2(x(1620)) + '" y1="26" x2="' + f2(x(1620)) + '" y2="' + (H - 24) + '"/><text class="marklabel" x="' + f2(x(1620) + 5) + '" y="' + (H - 8) + '">1620 Mayflower</text>';
+    [[1600, 1700], [1800, 1900], [2000, Y1]].forEach((c) => { g += '<rect class="cent" x="' + f2(x(c[0])) + '" y="26" width="' + f2(x(c[1]) - x(c[0])) + '" height="' + (H - lanes * 16 - 34) + '"/>'; });
+    for (let c = 1600; c <= 2000; c += 100) g += '<line class="grid" x1="' + f2(x(c)) + '" y1="26" x2="' + f2(x(c)) + '" y2="' + (H - lanes * 16 - 8) + '"/><text class="gl" x="' + f2(x(c)) + '" y="18" text-anchor="middle">' + c + "</text>";
+    const floor = H - lanes * 16 - 8;
+    let names = "";
+    HIST.forEach((m, k) => {
+      const mx = x(m[0]), lane = k % lanes, end = mx + (m[1].length + 5) * 7.2 > W;
+      g += '<line class="mark" x1="' + f2(mx) + '" y1="26" x2="' + f2(mx) + '" y2="' + (floor + lane * 16 + 4) + '"/>';
+      names += '<text class="marklabel" x="' + f2(mx + (end ? -5 : 5)) + '" y="' + (floor + lane * 16 + 14) + '"' + (end ? ' text-anchor="end"' : "") + ">" + m[0] + " " + m[1] + "</text>";
+    });
+    g += names;
     let bars = "";
     rows.forEach((r, k) => {
       const p = P[r.i], y = top + k * RH + (RH - 36) / 2, x0 = x(r.b), x1 = Math.max(x(r.e), x0 + 10);
@@ -2166,7 +2387,7 @@ function familyRecord(siteUrl, short) {
       if (window.innerWidth === lastW) return;
       lastW = window.innerWidth;
       clearTimeout(timer);
-      timer = setTimeout(() => { drawFan(); renderLives(); if (narrow.matches) renderTree(true); if (!sheet.matches) root.classList.remove("locked"); }, 160);
+      timer = setTimeout(() => { drawFan(); renderLives(); selectFamily(mapSel, true); if (narrow.matches) renderTree(true); if (!sheet.matches) root.classList.remove("locked"); }, 160);
     });
   }
 

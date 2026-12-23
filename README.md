@@ -35,6 +35,7 @@ All of the family data lives in `src/data.js`.
 * `EVENTS` holds the gold marks on the timeline.
 * `SIBLINGS` holds Sabrina's sisters and brothers. They share every ancestor, so they stand beside her at the start of the tree.
 * `FAMILIES`, `NEXT_STEPS` and `ALSO_RELATED` hold the words on the family cards and in the Mayflower section.
+* `PLACES` holds the longitude and latitude of every stop on a family's route. The map reads it.
 
 After a change, rebuild the page:
 
@@ -43,6 +44,19 @@ node build.mjs
 ```
 
 The build stops with a clear message if the data has a mistake, such as a missing source, a child born before a parent, or a living person with a date.
+
+## The map
+
+The "Four families" section has a map of the lower 48 states with the path each family followed. Picking a family zooms the map to its stops, numbers them in order and draws the path. Stops that crowd each other on screen step apart, and a thin line ties each one back to its true spot.
+
+The outline of the country is stored in `src/art/map.js`, so the normal build needs nothing extra. Redraw it only when `PLACES` changes:
+
+```
+npm install
+node scripts/make-map.mjs
+```
+
+The outline comes from the `us-atlas` package, which is built from public US Census Bureau files. The build stops if a route names a place that is not on the map.
 
 The share image, the PNG icons and the home-screen icons are drawn from the built page. Redraw them when the tree or the favicon changes. This step needs Python, Playwright and Chrome.
 
